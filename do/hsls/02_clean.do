@@ -33,7 +33,8 @@ local rows = _N
 local sources
 local names
 forvalues i = 1/`rows' {
-    foreach column in name nces label missing skip derive within fill recode labels {
+    foreach column in name nces label missing skip derive within fill ///
+        recode labels {
         local `column'`i' `"`=`column'[`i']'"'
     }
     local sources : list sources | nces`i'

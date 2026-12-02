@@ -27,7 +27,8 @@ local rows = _N
 local sources SCH_ID
 local names
 forvalues i = 1/`rows' {
-    foreach column in name nces label missing skip derive within fill recode labels {
+    foreach column in name nces label missing skip derive within fill ///
+        recode labels {
         local `column'`i' `"`=`column'[`i']'"'
     }
     local sources : list sources | nces`i'
@@ -40,7 +41,9 @@ if "`duplicates'" != "" {
 }
 
 * Doubles keep the weights and scores at full precision
-fw_use inputs.raw.els_student, clear options(case(preserve) stringcols(1) asdouble)
+fw_use inputs.raw.els_student, ///
+    clear ///
+    options(case(preserve) stringcols(1) asdouble)
 keep `sources'
 generate long row = _n
 
@@ -128,15 +131,21 @@ quietly summarize size, detail
 display as text `"`=_N' base-year school clusters, median size `=r(p50)'"'
 restore
 
-local components w1_income_imputed w1_mother_edu_imputed w1_father_edu_imputed ///
-    w1_mother_occ_imputed w1_father_occ_imputed
+local components ///
+    w1_income_imputed ///
+    w1_mother_edu_imputed ///
+    w1_father_edu_imputed ///
+    w1_mother_occ_imputed ///
+    w1_father_occ_imputed
 local components : list retokenize components
 local any = subinstr("`components'", " ", " + ", .)
 local all = subinstr("`components'", " ", ", ", .)
 * Missing when SES or any component flag is missing, as in R
-generate double w1_ses_imputed = (`any' > 0) if !missing(w1_ses) & !missing(`all')
+generate double w1_ses_imputed = (`any' > 0) ///
+    if !missing(w1_ses) & !missing(`all')
 assert missing(w2_math) == inlist(w2_test_status, 0, 4)
-assert w2_math_imputed == inlist(w2_test_status, 2, 3) if !missing(w2_math_imputed)
+assert w2_math_imputed == inlist(w2_test_status, 2, 3) ///
+    if !missing(w2_math_imputed)
 assert missing(w1_ses_imputed) == missing(w1_ses)
 
 keep row `names' school_id w1_ses_imputed
