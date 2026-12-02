@@ -6,11 +6,17 @@
 * HSLS:09 draws this notebook reads. The R and Python projects render the
 * same notebook.
 
-webdoc init `"$outputs_notebooks/08-posterior-predictive.html"', replace ///
-    header(title("Posterior predictive checks") author("Erik") date("2026-11-18") width(60em)) ///
+webdoc init `"$outputs_notebooks/08-posterior-predictive.html"', ///
+    replace ///
+    header(title("Posterior predictive checks") ///
+        author("Erik") ///
+        date("2026-11-18") ///
+        width(60em)) ///
     logdir(08-posterior-predictive_files) ///
     grdir(08-posterior-predictive_files) ///
-    linesize(100) nokeep gropts(as(svg) hardcode)
+    linesize(100) ///
+    nokeep ///
+    gropts(as(svg) hardcode)
 set scheme s1color
 
 /***
@@ -53,7 +59,8 @@ local n_hsls = _N
 
 use `"$outputs_models/hsls_regression_draws.dta"', clear
 if "`: char _dta[bayes_n]'" != "`n_hsls'" {
-    display as error "The saved draws come from a different sample. Rerun 05-sampling."
+    display as error ///
+        "The saved draws come from a different sample. Rerun 05-sampling."
     exit 459
 }
 tempfile hsls_draws
@@ -92,7 +99,8 @@ real scalar ppc_q7(real colvector sorted, real scalar p)
     real scalar h, low
     h = (rows(sorted) - 1) * p + 1
     low = floor(h)
-    return(sorted[low] + (h - low) * (sorted[min((low + 1, rows(sorted)))] - sorted[low]))
+    return(sorted[low]
+        + (h - low) * (sorted[min((low + 1, rows(sorted)))] - sorted[low]))
 }
 
 // Mean, SD, minimum, maximum, skewness, 5th and 95th percentiles, share above 70
@@ -104,7 +112,14 @@ real rowvector ppc_statistics(real colvector y)
     m2 = mean((y :- m):^2)
     m3 = mean((y :- m):^3)
     s = sort(y, 1)
-    return((m, sqrt(m2), s[1], s[rows(s)], m3 / m2^1.5, ppc_q7(s, 0.05), ppc_q7(s, 0.95), mean(y :> 70)))
+    return((m,
+        sqrt(m2),
+        s[1],
+        s[rows(s)],
+        m3 / m2^1.5,
+        ppc_q7(s, 0.05),
+        ppc_q7(s, 0.95),
+        mean(y :> 70)))
 }
 
 // One row per statistic: observed, replicated median, 5% and 95%, and the p-value
@@ -122,8 +137,12 @@ void ppc_check(real colvector y, real matrix y_rep, string scalar result)
     table = J(8, 6, .)
     for (k = 1; k <= 8; k++) {
         sorted = sort(replicated[., k], 1)
-        table[k, .] = (observed[k], ppc_q7(sorted, 0.5), ppc_q7(sorted, 0.05), ppc_q7(sorted, 0.95),
-            mean(replicated[., k] :>= observed[k]), sum(replicated[., k] :>= observed[k]))
+        table[k, .] = (observed[k],
+            ppc_q7(sorted, 0.5),
+            ppc_q7(sorted, 0.05),
+            ppc_q7(sorted, 0.95),
+            mean(replicated[., k] :>= observed[k]),
+            sum(replicated[., k] :>= observed[k]))
     }
     st_matrix(result, table)
 }
@@ -162,14 +181,28 @@ program define overlay
     local plots
     foreach v of local replications {
         quietly summarize `v'
-        local plots `plots' (kdensity `v', kernel(gaussian) bwidth(`=r(sd) * r(N)^(-1/5)') n(150) ///
-            lcolor("86 180 233") lwidth(vthin))
+        local plots `plots' (kdensity `v', ///
+            kernel(gaussian) ///
+            bwidth(`=r(sd) * r(N)^(-1/5)') ///
+            n(150) ///
+            lcolor("86 180 233") ///
+            lwidth(vthin))
     }
     quietly summarize `varlist'
-    local plots `plots' (kdensity `varlist', kernel(gaussian) bwidth(`=r(sd) * r(N)^(-1/5)') n(150) ///
-        lcolor(black) lwidth(thick))
-    twoway `plots', legend(off) xtitle("Follow-up math score") ytitle("Density") ///
-        ylabel(, angle(horizontal) format(%4.2f)) title("`title'", size(medium)) xsize(7) ysize(4)
+    local plots `plots' (kdensity `varlist', ///
+        kernel(gaussian) ///
+        bwidth(`=r(sd) * r(N)^(-1/5)') ///
+        n(150) ///
+        lcolor(black) ///
+        lwidth(thick))
+    twoway `plots', ///
+        legend(off) ///
+        xtitle("Follow-up math score") ///
+        ytitle("Density") ///
+        ylabel(, angle(horizontal) format(%4.2f)) ///
+        title("`title'", size(medium)) ///
+        xsize(7) ///
+        ysize(4)
 end
 webdoc stlog close
 
@@ -193,7 +226,8 @@ mata: X = st_data(., ("w1_math_c", "w1_ses"))
 mata: y = st_data(., "w2_math")
 use `fake_draws', clear
 mata: P = st_data(., ("alpha", "beta1", "beta2", "sigma"))
-mata: y_rep = P[., 1] :+ P[., 2..3] * X' + P[., 4] :* rnormal(rows(P), rows(X), 0, 1)
+mata: y_rep = P[., 1] :+ P[., 2..3] * X' ///
+    + P[., 4] :* rnormal(rows(P), rows(X), 0, 1)
 mata: printf("y_rep: %f draws by %f students\n", rows(y_rep), cols(y_rep))
 
 use `fake', clear
@@ -201,7 +235,9 @@ forvalues r = 1/50 {
     quietly generate double rep`r' = .
 }
 mata: st_store(., st_varindex("rep1")..st_varindex("rep50"), y_rep[1..50, .]')
-overlay w2_math, replications(rep1-rep50) title("Simulated data (black) and 50 replications (blue)")
+overlay w2_math, ///
+    replications(rep1-rep50) ///
+    title("Simulated data (black) and 50 replications (blue)")
 * Every 4th draw: 1,000 replications spread evenly over the four chains
 mata: ppc_check(y, y_rep[(1::1000) :* 4 :- 3, .], "fake_check")
 webdoc stlog close
@@ -233,7 +269,8 @@ mata: y = st_data(., "w2_math")
 use `hsls_draws', clear
 quietly sample 400, count
 mata: P = st_data(., ("alpha", "beta1", "beta2", "sigma"))
-mata: y_rep = P[., 1] :+ P[., 2..3] * X' + P[., 4] :* rnormal(rows(P), rows(X), 0, 1)
+mata: y_rep = P[., 1] :+ P[., 2..3] * X' ///
+    + P[., 4] :* rnormal(rows(P), rows(X), 0, 1)
 mata: printf("y_rep: %f draws by %f students\n", rows(y_rep), cols(y_rep))
 
 use `hsls', clear
@@ -241,10 +278,13 @@ forvalues r = 1/50 {
     quietly generate double rep`r' = .
 }
 mata: st_store(., st_varindex("rep1")..st_varindex("rep50"), y_rep[1..50, .]')
-overlay w2_math, replications(rep1-rep50) title("HSLS:09 follow-up scores (black) and 50 replications (blue)")
+overlay w2_math, ///
+    replications(rep1-rep50) ///
+    title("HSLS:09 follow-up scores (black) and 50 replications (blue)")
 drop rep*
 webdoc stlog close
-webdoc graph, alt("Density of the HSLS:09 follow-up scores and of 50 replications")
+webdoc graph, ///
+    alt("Density of the HSLS:09 follow-up scores and of 50 replications")
 
 webdoc stlog
 mata: ppc_check(y, y_rep, "hsls_check")
@@ -301,21 +341,29 @@ for (k = 0; k <= 9; k++) {
         replicated[d] = sqrt(variance(y_rep[d, idx]'))
     }
     replicated = sort(replicated, 1)
-    spread[k + 1, .] = (ppc_q7(sort(w1[idx], 1), 0.5), sqrt(variance(y[idx])),
-        ppc_q7(replicated, 0.5), ppc_q7(replicated, 0.05), ppc_q7(replicated, 0.95))
+    spread[k + 1, .] = (ppc_q7(sort(w1[idx], 1), 0.5),
+        sqrt(variance(y[idx])),
+        ppc_q7(replicated, 0.5),
+        ppc_q7(replicated, 0.05),
+        ppc_q7(replicated, 0.95))
 }
 st_matrix("spread", spread)
 end
 preserve
 clear
 quietly svmat spread
-rename (spread1 spread2 spread3 spread4 spread5) (middle observed replicated low high)
-twoway (rarea low high middle, fcolor("86 180 233") lcolor("86 180 233")) ///
+rename (spread1 spread2 spread3 spread4 spread5) ///
+    (middle observed replicated low high)
+twoway ///
+    (rarea low high middle, fcolor("86 180 233") lcolor("86 180 233")) ///
     (connected observed middle, msymbol(O) mcolor(black) lcolor(black)), ///
     legend(order(1 "Replications, central 90%" 2 "Observed") rows(1)) ///
-    xtitle("Base-year math score, median of the decile") ytitle("SD of follow-up score within the decile") ///
+    xtitle("Base-year math score, median of the decile") ///
+    ytitle("SD of follow-up score within the decile") ///
     ylabel(, angle(horizontal) format(%3.1f)) ///
-    title("Spread of follow-up scores by base-year decile", size(medium)) xsize(7) ysize(4)
+    title("Spread of follow-up scores by base-year decile", size(medium)) ///
+    xsize(7) ///
+    ysize(4)
 webdoc stlog close
 webdoc graph, alt("Observed and replicated SD of the follow-up score within each base-year decile")
 generate byte decile = _n - 1
@@ -366,7 +414,11 @@ for (k = 1; k <= rows(codes); k++) {
         replicated[d] = mean(y_rep[d, idx]')
     }
     sorted = sort(replicated, 1)
-    groups[k, .] = (codes[k], rows(idx), observed, ppc_q7(sorted, 0.05), ppc_q7(sorted, 0.95))
+    groups[k, .] = (codes[k],
+        rows(idx),
+        observed,
+        ppc_q7(sorted, 0.05),
+        ppc_q7(sorted, 0.95))
     st_numscalar("p" + strofreal(codes[k]), mean(replicated :>= observed))
 }
 st_matrix("groups", groups)
@@ -380,7 +432,8 @@ foreach code of local codes {
 preserve
 clear
 quietly svmat groups
-rename (groups1 groups2 groups3 groups4 groups5) (race students observed low high)
+rename (groups1 groups2 groups3 groups4 groups5) ///
+    (race students observed low high)
 quietly generate double p = .
 quietly generate str60 group = ""
 forvalues i = 1/`=_N' {
@@ -391,15 +444,24 @@ forvalues i = 1/`=_N' {
 gsort -students
 generate int y = _n
 forvalues i = 1/`=_N' {
-    label define group `i' "`=group[`i']' (n = `=strtrim(string(students[`i'], "%9.0fc"))')", modify
+    label define group `i' ///
+        "`=group[`i']' (n = `=strtrim(string(students[`i'], "%9.0fc"))')", ///
+        modify
 }
 label values y group
-twoway (rspike low high y, horizontal lcolor("86 180 233") lwidth(vthick)) ///
+twoway ///
+    (rspike low high y, horizontal lcolor("86 180 233") lwidth(vthick)) ///
     (scatter y observed, msymbol(O) mcolor(black)), ///
-    legend(order(1 "Replications, central 90%" 2 "Observed") rows(1) size(small)) ///
-    ylabel(1(1)`=_N', valuelabel angle(horizontal) labsize(small) nogrid) yscale(reverse) ytitle("") ///
+    legend(order(1 "Replications, central 90%" 2 "Observed") ///
+        rows(1) ///
+        size(small)) ///
+    ylabel(1(1)`=_N', valuelabel angle(horizontal) labsize(small) nogrid) ///
+    yscale(reverse) ///
+    ytitle("") ///
     xtitle("Mean follow-up math score") ///
-    title("Group means: observed and replicated", size(medium)) xsize(8) ysize(4.5)
+    title("Group means: observed and replicated", size(medium)) ///
+    xsize(8) ///
+    ysize(4.5)
 webdoc stlog close
 webdoc graph, alt("Observed mean follow-up score of each race and ethnicity group with the central 90% of replicated means")
 keep group students observed low high p

@@ -6,11 +6,17 @@
 * notebook with Stan. It checks a fit that passes, two fits built to fail,
 * and a model with one intercept per school context.
 
-webdoc init `"$outputs_notebooks/06-diagnostics.html"', replace ///
-    header(title("Sampler diagnostics") author("Erik") date("2026-11-18") width(60em)) ///
+webdoc init `"$outputs_notebooks/06-diagnostics.html"', ///
+    replace ///
+    header(title("Sampler diagnostics") ///
+        author("Erik") ///
+        date("2026-11-18") ///
+        width(60em)) ///
     logdir(06-diagnostics_files) ///
     grdir(06-diagnostics_files) ///
-    linesize(100) nokeep gropts(as(svg) hardcode)
+    linesize(100) ///
+    nokeep ///
+    gropts(as(svg) hardcode)
 set scheme s1color
 
 /***
@@ -183,17 +189,32 @@ program define trace_and_rank
     foreach name of local varlist {
         local ytrace = cond("`name'" == "`first'", "Draw", " ")
         local yrank = cond("`name'" == "`first'", "Draws per bin", " ")
-        if "`name'" == "`last'" local legend order(1 "Chain 1" 2 "Chain 2" 3 "Chain 3" 4 "Chain 4") rows(2) size(vsmall) ring(0) pos(6)
+        if "`name'" == "`last'" local legend ///
+            order(1 "Chain 1" 2 "Chain 2" 3 "Chain 3" 4 "Chain 4") ///
+            rows(2) ///
+            size(vsmall) ///
+            ring(0) ///
+            pos(6)
         else local legend off
         local traces
         local steps
         foreach c of local chains {
             local color : word `c' of `colors'
-            local traces `traces' (line `name' draw if chain == `c', lcolor("`color'") lwidth(vthin))
-            local steps `steps' (line count bin if chain == `c', connect(stairstep) lcolor("`color'") lwidth(medthick))
+            local traces `traces' (line `name' draw if chain == `c', ///
+                lcolor("`color'") ///
+                lwidth(vthin))
+            local steps `steps' (line count bin if chain == `c', ///
+                connect(stairstep) ///
+                lcolor("`color'") ///
+                lwidth(medthick))
         }
-        twoway `traces', name(t_`name', replace) nodraw legend(off) title(`name', size(medium)) ///
-            xtitle("Iteration", size(small)) ytitle("`ytrace'") ///
+        twoway `traces', ///
+            name(t_`name', replace) ///
+            nodraw ///
+            legend(off) ///
+            title(`name', size(medium)) ///
+            xtitle("Iteration", size(small)) ///
+            ytitle("`ytrace'") ///
             ylabel(, angle(horizontal) labsize(small))
         preserve
         tempvar rank
@@ -201,21 +222,32 @@ program define trace_and_rank
         * One set of bin edges for every chain: 20 equal bins of the pooled ranks
         generate int bin = min(ceil(`rank' / `draws_per_bin'), 20)
         contract chain bin, freq(count) zero
-        twoway `steps', name(r_`name', replace) nodraw legend(`legend') ///
-            xtitle("Rank of draw, all chains pooled (20 bins)", size(small)) ytitle("`yrank'") ///
-            xlabel(none) yscale(range(0)) ylabel(#3, angle(horizontal) labsize(small))
+        twoway `steps', ///
+            name(r_`name', replace) ///
+            nodraw ///
+            legend(`legend') ///
+            xtitle("Rank of draw, all chains pooled (20 bins)", size(small)) ///
+            ytitle("`yrank'") ///
+            xlabel(none) ///
+            yscale(range(0)) ///
+            ylabel(#3, angle(horizontal) labsize(small))
         restore
         local top `top' t_`name'
         local bottom `bottom' r_`name'
     }
-    graph combine `top' `bottom', cols(`: word count `varlist'') xsize(13.6) ysize(5.5) ///
+    graph combine `top' `bottom', ///
+        cols(`: word count `varlist'') ///
+        xsize(13.6) ///
+        ysize(5.5) ///
         title("`title'", size(medium))
 end
 
 use `fit', clear
-trace_and_rank alpha beta1 beta2 sigma, title("Trace plots (top) and rank plots (bottom), HSLS:09 regression")
+trace_and_rank alpha beta1 beta2 sigma, ///
+    title("Trace plots (top) and rank plots (bottom), HSLS:09 regression")
 webdoc stlog close
-webdoc graph, alt("Trace plots and rank plots of the four parameters, four chains")
+webdoc graph, ///
+    alt("Trace plots and rank plots of the four parameters, four chains")
 
 /***
 <p>All four parameters pass: R-hat is 1.00, bulk and tail ESS are in the
@@ -239,7 +271,12 @@ prior on the intercept assumes centering.</p>
 webdoc stlog
 use `hsls', clear
 tempfile short
-bayes_sample w2_math w1_math w1_ses, flat saving(`short') burnin(50) draws(50) thinning(1)
+bayes_sample w2_math w1_math w1_ses, ///
+    flat ///
+    saving(`short') ///
+    burnin(50) ///
+    draws(50) ///
+    thinning(1)
 matrix short_stats = r(chain_stats)
 matrix list short_stats, format(%9.3f)
 use `short', clear
@@ -249,7 +286,8 @@ html_table
 
 webdoc stlog
 use `short', clear
-trace_and_rank alpha beta1 beta2 sigma, title("Too few iterations and an uncentered predictor")
+trace_and_rank alpha beta1 beta2 sigma, ///
+    title("Too few iterations and an uncentered predictor")
 webdoc stlog close
 webdoc graph, alt("Trace plots and rank plots of the short, uncentered fit")
 
@@ -334,7 +372,8 @@ local locale4 Rural
 quietly generate str40 context = ""
 forvalues r = 1/4 {
     forvalues l = 1/4 {
-        quietly replace context = "`region`r'', `locale`l'', " + cond(school_w1_public == 1, "Public", "Private") ///
+        quietly replace context = "`region`r'', `locale`l'', " ///
+            + cond(school_w1_public == 1, "Public", "Private") ///
             if school_w1_region == `r' & school_w1_locale == `l'
     }
 }
@@ -351,7 +390,10 @@ tempfile few few_block few_reffects few_gibbs
 quietly save `few'
 local labels `" "One block" "A block per group" "Gibbs" "'
 foreach update in block reffects gibbs {
-    bayes_sample_groups w2_math w1_math_c w1_ses, group(group) update(`update') saving(`few_`update'')
+    bayes_sample_groups w2_math w1_math_c w1_ses, ///
+        group(group) ///
+        update(`update') ///
+        saving(`few_`update'')
     matrix few_`update' = r(chain_stats)
 }
 webdoc stlog close
@@ -394,7 +436,8 @@ foreach update in block reffects gibbs {
     local label : word `++i' of `labels'
     use `few_`update'', clear
     bayes_summary tau beta1 beta2 a1-a31, chain(chain) clear
-    quietly generate byte kind = cond(parameter == "tau", 1, cond(inlist(parameter, "beta1", "beta2"), 3, 2))
+    quietly generate byte kind = cond(parameter == "tau", 1, ///
+        cond(inlist(parameter, "beta1", "beta2"), 3, 2))
     quietly generate byte high = rhat > 1.01
     collapse (max) rhat_max = rhat (min) ess_min = ess_bulk (sum) high, by(kind)
     quietly generate str20 version = "`label'"
@@ -403,7 +446,8 @@ foreach update in block reffects gibbs {
 }
 * One row per version
 quietly reshape wide rhat_max ess_min high, i(version) j(kind)
-generate byte order = cond(version == "One block", 1, cond(version == "A block per group", 2, 3))
+generate byte order = cond(version == "One block", 1, ///
+    cond(version == "A block per group", 2, 3))
 sort order
 keep version rhat_max1 ess_min1 rhat_max2 high2 ess_min2 rhat_max3 ess_min3
 order version rhat_max1 ess_min1 rhat_max2 high2 ess_min2 rhat_max3 ess_min3
@@ -427,13 +471,26 @@ foreach update in block reffects {
     use `few_`update'', clear
     generate double log_tau = ln(tau)
     local title = cond("`update'" == "block", "One block", "A block per group")
-    twoway scatter log_tau a1, msymbol(o) msize(vtiny) mcolor("1 115 178") name(`update', replace) nodraw ///
-        title("`title'", size(medium)) xtitle("Intercept of group 1, a1") ytitle("log(tau)") ///
+    twoway scatter log_tau a1, ///
+        msymbol(o) ///
+        msize(vtiny) ///
+        mcolor("1 115 178") ///
+        name(`update', replace) ///
+        nodraw ///
+        title("`title'", size(medium)) ///
+        xtitle("Intercept of group 1, a1") ///
+        ytitle("log(tau)") ///
         ylabel(, angle(horizontal))
     local panels `panels' `update'
 }
-graph combine `panels', cols(2) ycommon xcommon xsize(11) ysize(4) ///
-    title("The funnel: group intercept against the log of its SD, 3 students per group", size(medium))
+graph combine `panels', ///
+    cols(2) ///
+    ycommon ///
+    xcommon ///
+    xsize(11) ///
+    ysize(4) ///
+    title("The funnel: group intercept against the log of its SD, 3 students per group", ///
+        size(medium))
 webdoc stlog close
 webdoc graph, alt("Scatter plots of the draws of the first group intercept against log tau, for two samplers")
 
@@ -463,7 +520,11 @@ burn-in iterations and then 50,000, of which every 50th is kept.</p>
 webdoc stlog
 use `few', clear
 tempfile few_long
-bayes_sample_groups w2_math w1_math_c w1_ses, group(group) update(reffects) thinning(50) saving(`few_long')
+bayes_sample_groups w2_math w1_math_c w1_ses, ///
+    group(group) ///
+    update(reffects) ///
+    thinning(50) ///
+    saving(`few_long')
 matrix few_long = r(chain_stats)
 preserve
 tempfile longer
@@ -471,7 +532,9 @@ foreach version in reffects long {
     use `few_`version'', clear
     bayes_summary tau a1 beta2, chain(chain) clear
     quietly keep if parameter == "tau"
-    quietly generate str40 version = cond("`version'" == "long", "Every 50th of 50,000 iterations", "Every 10th of 10,000 iterations")
+    quietly generate str40 version = cond("`version'" == "long", ///
+        "Every 50th of 50,000 iterations", ///
+        "Every 10th of 10,000 iterations")
     mata: S = st_matrix("few_`version'")
     mata: st_local("seconds", strofreal(sum(S[., 4])))
     generate double seconds = `seconds'
@@ -520,9 +583,17 @@ mata: st_local("smallest", strofreal(min(st_matrix("sizes"))))
 mata: st_local("largest", strofreal(max(st_matrix("sizes"))))
 display as result "Students per school context: `smallest' to `largest'"
 tempfile full_offsets full_means
-bayes_sample_groups w2_math w1_math_c w1_ses, group(group) form(offsets) update(reffects) saving(`full_offsets')
+bayes_sample_groups w2_math w1_math_c w1_ses, ///
+    group(group) ///
+    form(offsets) ///
+    update(reffects) ///
+    saving(`full_offsets')
 local seconds_offsets = r(seconds)
-bayes_sample_groups w2_math w1_math_c w1_ses, group(group) form(means) update(reffects) saving(`full_means')
+bayes_sample_groups w2_math w1_math_c w1_ses, ///
+    group(group) ///
+    form(means) ///
+    update(reffects) ///
+    saving(`full_means')
 local seconds_means = r(seconds)
 preserve
 tempfile comparison
@@ -538,7 +609,9 @@ foreach form in offsets means {
     local worst = parameter[1]
     clear
     quietly set obs 1
-    generate str40 form = cond("`form'" == "offsets", "Offsets: a_j ~ Normal(0, tau)", "Means: m_j ~ Normal(alpha, tau)")
+    generate str40 form = cond("`form'" == "offsets", ///
+        "Offsets: a_j ~ Normal(0, tau)", ///
+        "Means: m_j ~ Normal(alpha, tau)")
     generate double rhat = `rhat'
     generate double bulk = `bulk'
     generate double tail = `tail'
@@ -578,18 +651,37 @@ forvalues i = 1/`=_N' {
     label define parameter `i' "`=parameter[`i']'", modify
 }
 label values y parameter
-twoway scatter y rhat, msymbol(O) mcolor("1 115 178") msize(small) ///
-    xline(1.01, lcolor(red) lpattern(dash)) xtitle("R-hat") ytitle("") ///
+twoway scatter y rhat, ///
+    msymbol(O) ///
+    mcolor("1 115 178") ///
+    msize(small) ///
+    xline(1.01, lcolor(red) lpattern(dash)) ///
+    xtitle("R-hat") ///
+    ytitle("") ///
     ylabel(1(1)`=_N', valuelabel angle(horizontal) labsize(vsmall) nogrid) ///
-    name(rhat, replace) nodraw
-twoway scatter y ess_bulk, msymbol(O) mcolor("1 115 178") msize(small) ///
-    xline(400, lcolor(red) lpattern(dash)) xscale(log) xlabel(100 400 1000 4000) ///
-    xtitle("Bulk ESS (log scale)") ytitle("") ylabel(1(1)`=_N', valuelabel angle(horizontal) labsize(vsmall) nogrid) ///
-    name(ess, replace) nodraw
-graph combine rhat ess, cols(2) xsize(11) ysize(8) ///
-    title("R-hat and bulk ESS for every parameter, means form (dashed: thresholds)", size(medium))
+    name(rhat, replace) ///
+    nodraw
+twoway scatter y ess_bulk, ///
+    msymbol(O) ///
+    mcolor("1 115 178") ///
+    msize(small) ///
+    xline(400, lcolor(red) lpattern(dash)) ///
+    xscale(log) ///
+    xlabel(100 400 1000 4000) ///
+    xtitle("Bulk ESS (log scale)") ///
+    ytitle("") ///
+    ylabel(1(1)`=_N', valuelabel angle(horizontal) labsize(vsmall) nogrid) ///
+    name(ess, replace) ///
+    nodraw
+graph combine rhat ess, ///
+    cols(2) ///
+    xsize(11) ///
+    ysize(8) ///
+    title("R-hat and bulk ESS for every parameter, means form (dashed: thresholds)", ///
+        size(medium))
 webdoc stlog close
-webdoc graph, alt("R-hat and bulk ESS of every parameter of the hierarchical model")
+webdoc graph, ///
+    alt("R-hat and bulk ESS of every parameter of the hierarchical model")
 
 /***
 <h2>Caterpillar plots</h2>
@@ -626,17 +718,24 @@ quietly merge 1:1 group using `contexts', nogenerate
 sort mean
 generate int y = _n
 forvalues i = 1/`=_N' {
-    label define context `i' "`=context[`i']' (n = `=strtrim(string(n[`i'], "%9.0fc"))')", modify
+    label define context `i' ///
+        "`=context[`i']' (n = `=strtrim(string(n[`i'], "%9.0fc"))')", ///
+        modify
 }
 label values y context
-twoway (rspike q05 q95 y, horizontal lcolor("1 115 178") lwidth(thin)) ///
+twoway ///
+    (rspike q05 q95 y, horizontal lcolor("1 115 178") lwidth(thin)) ///
     (rspike q25 q75 y, horizontal lcolor("1 115 178") lwidth(thick)) ///
     (scatter y mean, msymbol(O) mcolor(black) msize(vsmall)), ///
-    xline(0, lcolor(gs8) lpattern(dash)) legend(off) ///
-    ylabel(1(1)31, valuelabel angle(horizontal) labsize(vsmall) nogrid) ytitle("") ///
+    xline(0, lcolor(gs8) lpattern(dash)) ///
+    legend(off) ///
+    ylabel(1(1)31, valuelabel angle(horizontal) labsize(vsmall) nogrid) ///
+    ytitle("") ///
     xtitle("Group intercept: follow-up math points relative to the overall intercept") ///
-    title("School-context intercepts, posterior mean with 50% and 90% intervals", size(medium)) ///
-    xsize(8) ysize(9)
+    title("School-context intercepts, posterior mean with 50% and 90% intervals", ///
+        size(medium)) ///
+    xsize(8) ///
+    ysize(9)
 tempfile caterpillar_table
 quietly save `caterpillar_table'
 webdoc stlog close
@@ -653,23 +752,34 @@ foreach name in alpha beta1 beta2 {
     local `name' = r(mean)
 }
 use `hsls', clear
-generate double residual = w2_math - (`alpha' + `beta1' * w1_math_c + `beta2' * w1_ses)
+generate double residual = w2_math ///
+    - (`alpha' + `beta1' * w1_math_c + `beta2' * w1_ses)
 collapse (mean) raw = residual, by(group)
 quietly merge 1:1 group using `caterpillar_table', nogenerate
 quietly summarize raw
 local low = min(r(min), -3)
 local high = max(r(max), 3)
-twoway (function y = x, range(`low' `high') lcolor(gs8) lpattern(dash)) ///
-    (scatter mean raw [aweight = n], msymbol(Oh) msize(*0.4) mcolor("1 115 178")), legend(off) ///
+twoway ///
+    (function y = x, range(`low' `high') lcolor(gs8) lpattern(dash)) ///
+    (scatter mean raw [aweight = n], ///
+        msymbol(Oh) ///
+        msize(*0.4) ///
+        mcolor("1 115 178")), ///
+    legend(off) ///
     xtitle("Mean residual in the group around the common line (no pooling)") ///
     ytitle("Posterior mean of the group intercept") ///
-    ylabel(, angle(horizontal)) note("Marker area is proportional to the number of students in the group.") ///
-    title("Partial pooling pulls small groups toward 0", size(medium)) xsize(6.5) ysize(5)
+    ylabel(, angle(horizontal)) ///
+    note("Marker area is proportional to the number of students in the group.") ///
+    title("Partial pooling pulls small groups toward 0", size(medium)) ///
+    xsize(6.5) ///
+    ysize(5)
 tempfile pooling
 quietly save `pooling'
 use `full_means', clear
 quietly summarize tau
-display as result "Posterior mean of tau, the SD of the group intercepts: " %4.2f r(mean)
+display as result ///
+    "Posterior mean of tau, the SD of the group intercepts: " ///
+    %4.2f r(mean)
 webdoc stlog close
 webdoc graph, alt("Posterior means of the group intercepts against the groups' mean residuals")
 

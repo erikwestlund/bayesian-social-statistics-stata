@@ -6,11 +6,17 @@
 * notebook with Stan. It saves the HSLS:09 posterior draws to
 * outputs/models for 07-posterior-summary and 08-posterior-predictive.
 
-webdoc init `"$outputs_notebooks/05-sampling.html"', replace ///
-    header(title("Sampling the posterior") author("Erik") date("2026-11-18") width(60em)) ///
+webdoc init `"$outputs_notebooks/05-sampling.html"', ///
+    replace ///
+    header(title("Sampling the posterior") ///
+        author("Erik") ///
+        date("2026-11-18") ///
+        width(60em)) ///
     logdir(05-sampling_files) ///
     grdir(05-sampling_files) ///
-    linesize(100) nokeep gropts(as(svg) hardcode)
+    linesize(100) ///
+    nokeep ///
+    gropts(as(svg) hardcode)
 set scheme s1color
 
 /***
@@ -72,13 +78,20 @@ is:</p>
 
 webdoc stlog
 bayes_simulate, n(1000) alpha(50.4) beta(0.7 1.8) sigma(6.6) clear
-bayesmh w2_math w1_math_c w1_ses, likelihood(normal({sigma}^2)) ///
+bayesmh w2_math w1_math_c w1_ses, ///
+    likelihood(normal({sigma}^2)) ///
     prior({w2_math:_cons}, normal(50, 100)) ///
     prior({w2_math:w1_math_c}, normal(0, 6.25)) ///
     prior({w2_math:w1_ses}, normal(0, 6.25)) ///
     prior({sigma}, exponential(10)) ///
-    block({sigma}) burnin(2500) mcmcsize(1000) thinning(10) ///
-    initial({w2_math:_cons} 1.2 {w2_math:w1_math_c} -0.4 {w2_math:w1_ses} 0.9 {sigma} 2.1) ///
+    block({sigma}) ///
+    burnin(2500) ///
+    mcmcsize(1000) ///
+    thinning(10) ///
+    initial({w2_math:_cons} 1.2 ///
+        {w2_math:w1_math_c} -0.4 ///
+        {w2_math:w1_ses} 0.9 ///
+        {sigma} 2.1) ///
     dots(0)
 webdoc stlog close
 
@@ -204,7 +217,11 @@ dimensions.</p>
 webdoc stlog
 bayes_simulate, n(1000) alpha(50.4) beta(0.7 1.8) sigma(6.6) clear
 tempfile path
-bayes_sample w2_math w1_math_c w1_ses, saving(`path') burnin(0) draws(2000) thinning(1) ///
+bayes_sample w2_math w1_math_c w1_ses, ///
+    saving(`path') ///
+    burnin(0) ///
+    draws(2000) ///
+    thinning(1) ///
     adaptation(every(50) maxiter(20))
 use `path', clear
 sort chain draw
@@ -214,22 +231,41 @@ generate int window = ceil(draw / 50)
 local colors `" "1 115 178" "222 143 5" "2 158 115" "213 94 0" "'
 local traces
 forvalues c = 1/4 {
-    local traces `traces' (line beta2 draw if chain == `c', lcolor("`: word `c' of `colors''") lwidth(vthin))
+    local traces `traces' (line beta2 draw if chain == `c', ///
+        lcolor("`: word `c' of `colors''") ///
+        lwidth(vthin))
 }
-twoway `traces', xline(1000, lcolor(black) lpattern(dash)) yline(1.8, lcolor(black)) ///
-    legend(order(1 "Chain 1" 2 "Chain 2" 3 "Chain 3" 4 "Chain 4") rows(1) size(small)) ///
-    xtitle("Iteration") ytitle("SES slope") ylabel(, angle(horizontal)) ///
-    title("SES slope (solid line: true value)", size(medium)) name(trace, replace) nodraw
+twoway `traces', ///
+    xline(1000, lcolor(black) lpattern(dash)) ///
+    yline(1.8, lcolor(black)) ///
+    legend(order(1 "Chain 1" 2 "Chain 2" 3 "Chain 3" 4 "Chain 4") ///
+        rows(1) ///
+        size(small)) ///
+    xtitle("Iteration") ///
+    ytitle("SES slope") ///
+    ylabel(, angle(horizontal)) ///
+    title("SES slope (solid line: true value)", size(medium)) ///
+    name(trace, replace) ///
+    nodraw
 preserve
 collapse (mean) accepted = moved (max) draw, by(chain window)
 local rates
 forvalues c = 1/4 {
-    local rates `rates' (connected accepted draw if chain == `c', lcolor("`: word `c' of `colors''") ///
-        mcolor("`: word `c' of `colors''") msize(vsmall))
+    local rates `rates' (connected accepted draw if chain == `c', ///
+        lcolor("`: word `c' of `colors''") ///
+        mcolor("`: word `c' of `colors''") ///
+        msize(vsmall))
 }
-twoway `rates', xline(1000, lcolor(black) lpattern(dash)) yline(0.234, lcolor(gs8)) ///
-    legend(off) xtitle("Iteration") ytitle("Share of proposals accepted") ylabel(0(0.2)1, angle(horizontal)) ///
-    title("Acceptance rate, windows of 50 iterations", size(medium)) name(rate, replace) nodraw
+twoway `rates', ///
+    xline(1000, lcolor(black) lpattern(dash)) ///
+    yline(0.234, lcolor(gs8)) ///
+    legend(off) ///
+    xtitle("Iteration") ///
+    ytitle("Share of proposals accepted") ///
+    ylabel(0(0.2)1, angle(horizontal)) ///
+    title("Acceptance rate, windows of 50 iterations", size(medium)) ///
+    name(rate, replace) ///
+    nodraw
 restore
 graph combine trace rate, cols(2) xsize(12) ysize(3.8)
 webdoc stlog close
@@ -239,8 +275,10 @@ webdoc stlog
 * Early iterations of each chain, on the way to the posterior
 format lp %12.2f
 format alpha beta1 beta2 sigma %8.2f
-list chain draw lp alpha beta1 beta2 sigma if inlist(draw, 1, 5, 10, 25, 50, 100, 200, 300, 400, 500), ///
-    noobs sepby(chain)
+list chain draw lp alpha beta1 beta2 sigma ///
+    if inlist(draw, 1, 5, 10, 25, 50, 100, 200, 300, 400, 500), ///
+    noobs ///
+    sepby(chain)
 
 * When each chain reaches the region of the final draws: the first iteration
 * after which all four parameters stay within the range of all chains' draws
@@ -252,7 +290,9 @@ foreach name in alpha beta1 beta2 sigma {
 }
 forvalues c = 1/4 {
     quietly summarize draw if chain == `c' & outside
-    display as result "Chain `c' stays in the region of the final draws from iteration " r(max) + 1
+    display as result ///
+        "Chain `c' stays in the region of the final draws from iteration " ///
+        r(max) + 1
 }
 webdoc stlog close
 
@@ -295,7 +335,9 @@ the sampler settings. <code>07-posterior-summary</code> and
 webdoc stlog
 use `hsls', clear
 describe w2_math w1_math_c w1_ses
-bayes_sample w2_math w1_math_c w1_ses, saving(`"$outputs_models/hsls_regression_draws.dta"') replace ///
+bayes_sample w2_math w1_math_c w1_ses, ///
+    saving(`"$outputs_models/hsls_regression_draws.dta"') ///
+    replace ///
     rawsaving(`"$outputs_models/hsls_regression"')
 display as result "Sampling took " %4.1f r(seconds) " seconds"
 matrix list r(chain_stats), format(%9.3f)
@@ -308,19 +350,33 @@ use `"$outputs_models/hsls_regression_draws.dta"', clear
 char _dta[bayes_center] "w1_math_c = w1_math - 50"
 quietly save `"$outputs_models/hsls_regression_draws.dta"', replace
 char list _dta[]
-display as result "Saved " strtrim(string(_N, "%9.0fc")) " draws to outputs/models/hsls_regression_draws.dta"
+display as result "Saved " strtrim(string(_N, "%9.0fc")) ///
+    " draws to outputs/models/hsls_regression_draws.dta"
 webdoc stlog close
 
 webdoc stlog
 local panels
 foreach name in alpha beta1 beta2 sigma {
-    quietly histogram `name', bin(50) frequency fcolor("1 115 178") lcolor(white) lwidth(vthin) ///
-        name(`name', replace) nodraw title(`name', size(medium)) xtitle("") ///
-        ytitle(`=cond("`name'" == "alpha", "Draws", "")') ylabel(, angle(horizontal))
+    quietly histogram `name', ///
+        bin(50) ///
+        frequency ///
+        fcolor("1 115 178") ///
+        lcolor(white) ///
+        lwidth(vthin) ///
+        name(`name', replace) ///
+        nodraw ///
+        title(`name', size(medium)) ///
+        xtitle("") ///
+        ytitle(`=cond("`name'" == "alpha", "Draws", "")') ///
+        ylabel(, angle(horizontal))
     local panels `panels' `name'
 }
-graph combine `panels', cols(4) xsize(14) ysize(3.2) ///
-    title("Marginal posterior draws, HSLS:09 (n = 18,623, 4,000 draws)", size(medium))
+graph combine `panels', ///
+    cols(4) ///
+    xsize(14) ///
+    ysize(3.2) ///
+    title("Marginal posterior draws, HSLS:09 (n = 18,623, 4,000 draws)", ///
+        size(medium))
 webdoc stlog close
 webdoc graph, alt("Histograms of the posterior draws of the intercept, the two slopes, and the residual SD")
 

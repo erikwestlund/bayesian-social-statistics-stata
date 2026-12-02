@@ -6,11 +6,17 @@
 * HSLS:09 draws this notebook reads. The R and Python projects render the
 * same notebook.
 
-webdoc init `"$outputs_notebooks/07-posterior-summary.html"', replace ///
-    header(title("Posterior summaries") author("Erik") date("2026-11-18") width(60em)) ///
+webdoc init `"$outputs_notebooks/07-posterior-summary.html"', ///
+    replace ///
+    header(title("Posterior summaries") ///
+        author("Erik") ///
+        date("2026-11-18") ///
+        width(60em)) ///
     logdir(07-posterior-summary_files) ///
     grdir(07-posterior-summary_files) ///
-    linesize(100) nokeep gropts(as(svg) hardcode)
+    linesize(100) ///
+    nokeep ///
+    gropts(as(svg) hardcode)
 set scheme s1color
 
 /***
@@ -51,12 +57,14 @@ local n_hsls = _N
 * The HSLS:09 draws and the settings they were sampled with, from 05-sampling
 use `"$outputs_models/hsls_regression_draws.dta"', clear
 if "`: char _dta[bayes_n]'" != "`n_hsls'" {
-    display as error "The saved draws come from a different sample. Rerun 05-sampling."
+    display as error ///
+        "The saved draws come from a different sample. Rerun 05-sampling."
     exit 459
 }
 tempfile hsls_draws
 quietly save `hsls_draws'
-display as result strtrim(string(_N, "%9.0fc")) " draws of alpha, beta1, beta2, sigma"
+display as result strtrim(string(_N, "%9.0fc")) ///
+    " draws of alpha, beta1, beta2, sigma"
 display as result "Priors: `: char _dta[bayes_priors]'"
 display as result "Centering: `: char _dta[bayes_center]'"
 
@@ -111,8 +119,11 @@ program define summarize_draws
     * One row per variable of the draws in memory, saved to a file
     syntax varlist, saving(string)
     tempname post
-    quietly postfile `post' str32 parameter double(mean median sd p5 p95 p2_5 p97_5 hdi_low hdi_high) ///
-        using `saving', replace
+    quietly postfile `post' ///
+        str32 parameter ///
+        double(mean median sd p5 p95 p2_5 p97_5 hdi_low hdi_high) ///
+        using `saving', ///
+        replace
     foreach name of local varlist {
         quietly summarize `name'
         local mean = r(mean)
@@ -126,8 +137,17 @@ program define summarize_draws
         local p2_5 = r(low)
         local p97_5 = r(high)
         hdi `name'
-        post `post' ("`name'") (`mean') (`median') (`sd') (`p5') (`p95') (`p2_5') (`p97_5') ///
-            (r(low)) (r(high))
+        post `post' ///
+            ("`name'") ///
+            (`mean') ///
+            (`median') ///
+            (`sd') ///
+            (`p5') ///
+            (`p95') ///
+            (`p2_5') ///
+            (`p97_5') ///
+            (r(low)) ///
+            (r(high))
     }
     postclose `post'
 end
@@ -165,7 +185,9 @@ summarize_draws alpha beta1 beta2 sigma, saving(`fake_summary')
 webdoc stlog close
 preserve
 use `fake_summary', clear
-generate double truth = cond(_n == 1, 50.4, cond(_n == 2, 0.7, cond(_n == 3, 1.8, 6.6)))
+generate double truth = cond(_n == 1, 50.4, ///
+    cond(_n == 2, 0.7, ///
+    cond(_n == 3, 1.8, 6.6)))
 label_summary
 label variable truth "Truth"
 html_table
@@ -249,7 +271,8 @@ postfile `post' int w1_math int w1_ses double(mean low high) using `profiles'
 foreach math in 40 50 60 {
     foreach ses in -1 0 1 {
         tempvar expected
-        quietly generate double `expected' = alpha + beta1 * (`math' - `center') + beta2 * `ses'
+        quietly generate double `expected' = alpha ///
+            + beta1 * (`math' - `center') + beta2 * `ses'
         bayes_interval `expected', level(90)
         post `post' (`math') (`ses') (r(mean)) (r(low)) (r(high))
     }
@@ -269,17 +292,34 @@ restore
 
 webdoc stlog
 generate double x = w1_math + w1_ses * 0.6
-twoway (rcap low high x if w1_ses == -1, lcolor("1 115 178")) ///
-    (connected mean x if w1_ses == -1, msymbol(O) mcolor("1 115 178") lcolor("1 115 178")) ///
+twoway ///
+    (rcap low high x if w1_ses == -1, lcolor("1 115 178")) ///
+    (connected mean x if w1_ses == -1, ///
+        msymbol(O) ///
+        mcolor("1 115 178") ///
+        lcolor("1 115 178")) ///
     (rcap low high x if w1_ses == 0, lcolor("222 143 5")) ///
-    (connected mean x if w1_ses == 0, msymbol(D) mcolor("222 143 5") lcolor("222 143 5")) ///
+    (connected mean x if w1_ses == 0, ///
+        msymbol(D) ///
+        mcolor("222 143 5") ///
+        lcolor("222 143 5")) ///
     (rcap low high x if w1_ses == 1, lcolor("2 158 115")) ///
-    (connected mean x if w1_ses == 1, msymbol(T) mcolor("2 158 115") lcolor("2 158 115")), ///
-    legend(order(2 "SES -1" 4 "SES +0" 6 "SES +1") rows(1)) xlabel(40 50 60) ///
-    xtitle("Base-year math score") ytitle("Expected follow-up math score") ylabel(, angle(horizontal)) ///
-    title("Expected follow-up score by profile, posterior mean and 90% interval", size(medium)) xsize(7) ysize(4)
+    (connected mean x if w1_ses == 1, ///
+        msymbol(T) ///
+        mcolor("2 158 115") ///
+        lcolor("2 158 115")), ///
+    legend(order(2 "SES -1" 4 "SES +0" 6 "SES +1") rows(1)) ///
+    xlabel(40 50 60) ///
+    xtitle("Base-year math score") ///
+    ytitle("Expected follow-up math score") ///
+    ylabel(, angle(horizontal)) ///
+    title("Expected follow-up score by profile, posterior mean and 90% interval", ///
+        size(medium)) ///
+    xsize(7) ///
+    ysize(4)
 webdoc stlog close
-webdoc graph, alt("Expected follow-up score with 90% intervals for nine student profiles")
+webdoc graph, ///
+    alt("Expected follow-up score with 90% intervals for nine student profiles")
 
 /***
 <p>The intervals are narrow: with 18,623 students, the expected score for a
@@ -326,7 +366,8 @@ local sd_y = r(sd)
 use `hsls_draws', clear
 generate double contrast = 2 * beta2
 generate double standardized = beta2 * `sd_ses' / `sd_y'
-generate double mu_variance = beta1^2 * `c11' + 2 * beta1 * beta2 * `c12' + beta2^2 * `c22'
+generate double mu_variance = beta1^2 * `c11' + 2 * beta1 * beta2 * `c12' ///
+    + beta2^2 * `c22'
 generate double r_squared = mu_variance / (mu_variance + sigma^2)
 label variable contrast "SES contrast, +1 vs -1"
 label variable standardized "Standardized SES slope"
@@ -337,7 +378,8 @@ summarize_draws contrast standardized r_squared, saving(`derived_summary')
 webdoc stlog close
 preserve
 use `derived_summary', clear
-quietly replace parameter = cond(_n == 1, "SES contrast, +1 vs -1", cond(_n == 2, "Standardized SES slope", "Bayesian R-squared"))
+quietly replace parameter = cond(_n == 1, "SES contrast, +1 vs -1", ///
+    cond(_n == 2, "Standardized SES slope", "Bayesian R-squared"))
 label_summary
 keep parameter mean sd p5 p95
 html_table
@@ -347,14 +389,27 @@ webdoc stlog
 local panels
 foreach name in contrast standardized r_squared {
     bayes_interval `name', level(90)
-    quietly histogram `name', bin(50) density fcolor("1 115 178") lcolor(white) lwidth(vthin) ///
-        xline(`r(low)' `r(high)', lcolor(black) lpattern(dash)) name(`name', replace) nodraw ///
-        title("`: variable label `name''", size(medium)) xtitle("") ///
-        ytitle(`=cond("`name'" == "contrast", "Density", " ")') ylabel(, angle(horizontal))
+    quietly histogram `name', ///
+        bin(50) ///
+        density ///
+        fcolor("1 115 178") ///
+        lcolor(white) ///
+        lwidth(vthin) ///
+        xline(`r(low)' `r(high)', lcolor(black) lpattern(dash)) ///
+        name(`name', replace) ///
+        nodraw ///
+        title("`: variable label `name''", size(medium)) ///
+        xtitle("") ///
+        ytitle(`=cond("`name'" == "contrast", "Density", " ")') ///
+        ylabel(, angle(horizontal))
     local panels `panels' `name'
 }
-graph combine `panels', cols(3) xsize(13) ysize(3.5) ///
-    title("Posteriors of derived quantities, with central 90% intervals (dashed)", size(medium))
+graph combine `panels', ///
+    cols(3) ///
+    xsize(13) ///
+    ysize(3.5) ///
+    title("Posteriors of derived quantities, with central 90% intervals (dashed)", ///
+        size(medium))
 webdoc stlog close
 webdoc graph, alt("Histograms of the posterior draws of the SES contrast, the standardized SES slope, and the Bayesian R-squared")
 
@@ -372,10 +427,24 @@ local mean2 = r(mean)
 local low2 = r(low)
 local high2 = r(high)
 bayes_interval contrast, level(90)
-display as result "Among students with the same base-year math score, each unit of SES goes with a " ///
-    %4.2f `mean2' "-point higher follow-up math score (90% interval " %4.2f `low2' " to " %4.2f `high2' "). " ///
-    "A student at SES +1 is expected to score " %3.1f r(mean) " points higher than a student at SES -1 " ///
-    "(90% interval " %3.1f r(low) " to " %3.1f r(high) "), about " %3.1f (r(mean) / 10) " T-score SDs."
+display as result ///
+    "Among students with the same base-year math score, each unit of SES goes with a " ///
+    %4.2f `mean2' ///
+    "-point higher follow-up math score (90% interval " ///
+    %4.2f `low2' ///
+    " to " ///
+    %4.2f `high2' ///
+    "). " ///
+    "A student at SES +1 is expected to score " ///
+    %3.1f r(mean) ///
+    " points higher than a student at SES -1 " ///
+    "(90% interval " ///
+    %3.1f r(low) ///
+    " to " ///
+    %3.1f r(high) ///
+    "), about " ///
+    %3.1f (r(mean) / 10) ///
+    " T-score SDs."
 webdoc stlog close
 
 /***

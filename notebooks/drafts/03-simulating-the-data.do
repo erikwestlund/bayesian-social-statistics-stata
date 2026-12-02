@@ -6,11 +6,17 @@
 * notebook. It compares fake students with HSLS:09 students, checks that
 * bayesmh recovers known parameters, and runs simulation-based calibration.
 
-webdoc init `"$outputs_notebooks/03-simulating-the-data.html"', replace ///
-    header(title("Simulating the data-generating process") author("Erik") date("2026-11-18") width(60em)) ///
+webdoc init `"$outputs_notebooks/03-simulating-the-data.html"', ///
+    replace ///
+    header(title("Simulating the data-generating process") ///
+        author("Erik") ///
+        date("2026-11-18") ///
+        width(60em)) ///
     logdir(03-simulating-the-data_files) ///
     grdir(03-simulating-the-data_files) ///
-    linesize(100) nokeep gropts(as(svg) hardcode)
+    linesize(100) ///
+    nokeep ///
+    gropts(as(svg) hardcode)
 set scheme s1color
 
 /***
@@ -86,7 +92,12 @@ program define simulate_students
     matrix mean = (1.7, 0.08)
     matrix sd = (10, 0.8)
     matrix correlation = (1, 0.43 \ 0.43, 1)
-    quietly drawnorm w1_math_c w1_ses, n(`n') means(mean) sds(sd) corr(correlation) double
+    quietly drawnorm w1_math_c w1_ses, ///
+        n(`n') ///
+        means(mean) ///
+        sds(sd) ///
+        corr(correlation) ///
+        double
     generate double w1_math = w1_math_c + 50
 
     * Step 2: each student's expected follow-up score
@@ -115,8 +126,10 @@ quietly input str20 statistic double value
 "SD of w1_ses" .
 "Correlation" .
 end
-quietly replace value = cond(_n == 1, `w1_math_mean', cond(_n == 2, `w1_math_sd', ///
-    cond(_n == 3, `w1_ses_mean', cond(_n == 4, `w1_ses_sd', `r'))))
+quietly replace value = cond(_n == 1, `w1_math_mean', ///
+    cond(_n == 2, `w1_math_sd', ///
+    cond(_n == 3, `w1_ses_mean', ///
+    cond(_n == 4, `w1_ses_sd', `r'))))
 label variable statistic " "
 label variable value "HSLS:09"
 format value %9.2f
@@ -154,23 +167,51 @@ foreach name in w1_math w1_ses w2_math {
         local bandwidth = r(sd) * r(N)^(-1/5)
         local color = cond("`source'" == "HSLS:09", "1 115 178", "222 143 5")
         local pattern = cond("`source'" == "HSLS:09", "solid", "dash")
-        local plots `plots' (kdensity `name' if source == "`source'", kernel(gaussian) bwidth(`bandwidth') ///
-            n(200) lcolor("`color'") lpattern(`pattern') lwidth(medthick))
+        local plots `plots' (kdensity `name' if source == "`source'", ///
+            kernel(gaussian) ///
+            bwidth(`bandwidth') ///
+            n(200) ///
+            lcolor("`color'") ///
+            lpattern(`pattern') ///
+            lwidth(medthick))
     }
-    twoway `plots', name(`name', replace) nodraw xtitle("`name'") ytitle("Density") ///
-        ylabel(, angle(horizontal) format(%4.2f) labsize(small)) legend(order(1 "HSLS:09" 2 "Simulated") rows(1))
+    twoway `plots', ///
+        name(`name', replace) ///
+        nodraw ///
+        xtitle("`name'") ///
+        ytitle("Density") ///
+        ylabel(, angle(horizontal) format(%4.2f) labsize(small)) ///
+        legend(order(1 "HSLS:09" 2 "Simulated") rows(1))
 }
-graph combine w1_math w1_ses w2_math, cols(3) xsize(12) ysize(3.8) ///
-    title("Simulated and HSLS:09 students (n = `=strtrim(string(`n_hsls', "%9.0fc"))' each)", size(medium))
+graph combine w1_math w1_ses w2_math, ///
+    cols(3) ///
+    xsize(12) ///
+    ysize(3.8) ///
+    title("Simulated and HSLS:09 students (n = `=strtrim(string(`n_hsls', "%9.0fc"))' each)", ///
+        size(medium))
 webdoc stlog close
 webdoc graph, alt("Density curves of base-year math, SES, and follow-up math for simulated and HSLS:09 students")
 
 webdoc stlog
 preserve
-collapse (mean) w1_math_mean = w1_math w1_ses_mean = w1_ses w2_math_mean = w2_math ///
-    (sd) w1_math_sd = w1_math w1_ses_sd = w1_ses w2_math_sd = w2_math ///
-    (min) w1_math_min = w1_math w1_ses_min = w1_ses w2_math_min = w2_math ///
-    (max) w1_math_max = w1_math w1_ses_max = w1_ses w2_math_max = w2_math, by(source)
+collapse ///
+    (mean) ///
+        w1_math_mean = w1_math ///
+        w1_ses_mean = w1_ses ///
+        w2_math_mean = w2_math ///
+    (sd) ///
+        w1_math_sd = w1_math ///
+        w1_ses_sd = w1_ses ///
+        w2_math_sd = w2_math ///
+    (min) ///
+        w1_math_min = w1_math ///
+        w1_ses_min = w1_ses ///
+        w2_math_min = w2_math ///
+    (max) ///
+        w1_math_max = w1_math ///
+        w1_ses_max = w1_ses ///
+        w2_math_max = w2_math, ///
+    by(source)
 webdoc stlog close
 * One row per variable and statistic, one column per source (row 1 is HSLS:09)
 local k 0
@@ -235,7 +276,9 @@ tempname post
 tempfile recovery
 postfile `post' str8 parameter double(truth mean low high) using `recovery'
 foreach name in alpha beta1 beta2 sigma {
-    local truth = cond("`name'" == "alpha", 50.4, cond("`name'" == "beta1", 0.7, cond("`name'" == "beta2", 1.8, 6.6)))
+    local truth = cond("`name'" == "alpha", 50.4, ///
+        cond("`name'" == "beta1", 0.7, ///
+        cond("`name'" == "beta2", 1.8, 6.6)))
     bayes_interval `name', level(90)
     post `post' ("`name'") (`truth') (r(mean)) (r(low)) (r(high))
 }
@@ -285,10 +328,20 @@ generate double log_n = ln(n)
 generate double log_sd = ln(sd)
 quietly regress log_sd log_n
 local slope = _b[log_n]
-twoway connected sd n, msymbol(O) mcolor("1 115 178") lcolor("1 115 178") ///
-    xscale(log) yscale(log) xlabel(50 200 800 3200 12800 20000, format(%9.0fc)) ylabel(0.1 0.2 0.5 1, angle(horizontal)) ///
-    xtitle("Simulated students (log scale)") ytitle("Posterior SD of the SES slope (log scale)") ///
-    title("Posterior SD by sample size (fitted log-log slope `: display %4.2f `slope'')", size(medium)) xsize(6) ysize(4)
+twoway connected sd n, ///
+    msymbol(O) ///
+    mcolor("1 115 178") ///
+    lcolor("1 115 178") ///
+    xscale(log) ///
+    yscale(log) ///
+    xlabel(50 200 800 3200 12800 20000, format(%9.0fc)) ///
+    ylabel(0.1 0.2 0.5 1, angle(horizontal)) ///
+    xtitle("Simulated students (log scale)") ///
+    ytitle("Posterior SD of the SES slope (log scale)") ///
+    title("Posterior SD by sample size (fitted log-log slope `: display %4.2f `slope'')", ///
+        size(medium)) ///
+    xsize(6) ///
+    ysize(4)
 webdoc stlog close
 webdoc graph, alt("Posterior SD of the SES slope against the number of simulated students, on log scales")
 preserve
@@ -346,11 +399,18 @@ forvalues sim = 1/200 {
     * 2. Data from the model, with real predictors
     use w1_math_c w1_ses using `hsls', clear
     quietly sample 100, count
-    generate double w2_math = rnormal(`alpha' + `beta1' * w1_math_c + `beta2' * w1_ses, `sigma')
+    generate double w2_math = ///
+        rnormal(`alpha' + `beta1' * w1_math_c + `beta2' * w1_ses, `sigma')
 
     * 3. Fit
-    quietly bayes_sample w2_math w1_math_c w1_ses, saving(`draws') replace ///
-        chains(1) burnin(2500) draws(99) thinning(40) init(ols)
+    quietly bayes_sample w2_math w1_math_c w1_ses, ///
+        saving(`draws') ///
+        replace ///
+        chains(1) ///
+        burnin(2500) ///
+        draws(99) ///
+        thinning(40) ///
+        init(ols)
 
     * 4. Rank of each true value among the kept draws: 0 to 99
     use `draws', clear
@@ -396,16 +456,28 @@ foreach name in alpha beta1 beta2 sigma {
     generate double x = 10 * bin + 5
     generate double band_low = `low'
     generate double band_high = `high'
-    twoway (rarea band_low band_high x, fcolor(gs13) lcolor(gs13)) ///
+    twoway ///
+        (rarea band_low band_high x, fcolor(gs13) lcolor(gs13)) ///
         (bar count x, barwidth(9.5) fcolor("1 115 178") lcolor(white)), ///
-        name(`name', replace) nodraw legend(off) title(`name', size(medium)) ///
-        xtitle("Rank of the true value (of 99 draws)", size(small)) ytitle("Simulations") ///
-        xlabel(0(20)100) yscale(range(0 45)) ylabel(0(10)40, angle(horizontal))
+        name(`name', replace) ///
+        nodraw ///
+        legend(off) ///
+        title(`name', size(medium)) ///
+        xtitle("Rank of the true value (of 99 draws)", size(small)) ///
+        ytitle("Simulations") ///
+        xlabel(0(20)100) ///
+        yscale(range(0 45)) ///
+        ylabel(0(10)40, angle(horizontal))
     local panels `panels' `name'
 }
 restore
-graph combine `panels', cols(4) ycommon xsize(13) ysize(3.4) ///
-    title("Simulation-based calibration: 200 simulations, 100 students each", size(medium))
+graph combine `panels', ///
+    cols(4) ///
+    ycommon ///
+    xsize(13) ///
+    ysize(3.4) ///
+    title("Simulation-based calibration: 200 simulations, 100 students each", ///
+        size(medium))
 display as result "Band for one bin's count: `low' to `high' simulations"
 display as result "Bins outside the band, by parameter: `outside'"
 webdoc stlog close

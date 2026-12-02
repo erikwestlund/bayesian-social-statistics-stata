@@ -6,11 +6,17 @@
 * The R and Python projects render the same notebook from
 * notebooks/01-hsls-descriptives.qmd and .ipynb.
 
-webdoc init `"$outputs_notebooks/01-hsls-descriptives.html"', replace ///
-    header(title("HSLS:09 descriptive statistics") author("Erik") date("2026-11-18") width(60em)) ///
+webdoc init `"$outputs_notebooks/01-hsls-descriptives.html"', ///
+    replace ///
+    header(title("HSLS:09 descriptive statistics") ///
+        author("Erik") ///
+        date("2026-11-18") ///
+        width(60em)) ///
     logdir(01-hsls-descriptives_files) ///
     grdir(01-hsls-descriptives_files) ///
-    linesize(100) nokeep gropts(as(svg) hardcode)
+    linesize(100) ///
+    nokeep ///
+    gropts(as(svg) hardcode)
 set scheme s1color
 
 /***
@@ -56,8 +62,8 @@ The helper programs are in <code>functions/</code>.</p>
 webdoc stlog
 * The data spec gives each variable's source, type, wave, and codes
 fw_use inputs.raw.hsls_data_spec, clear options(stringcols(_all) case(preserve))
-tempfile data spec
-quietly save `data spec'
+tempfile data_spec
+quietly save `data_spec'
 local rows = _N
 local names
 local sources
@@ -84,9 +90,10 @@ local variables = c(k)
 * Missing-value reasons compare raw and clean values row by row
 merge 1:1 _n using `raw', assert(match) nogenerate
 assert STU_ID == student_id
-hsls_missing_reasons using `data spec'
+hsls_missing_reasons using `data_spec'
 drop `sources'
-display as result strtrim(string(_N, "%9.0fc")) " students, `variables' variables"
+display as result strtrim(string(_N, "%9.0fc")) ///
+    " students, `variables' variables"
 webdoc stlog close
 
 /***
@@ -108,16 +115,28 @@ webdoc stlog
 preserve
 tempname post
 tempfile overview
-postfile `post' str32 Variable str100 Label str4 Wave str12 Type str8 Stored ///
-    double(Distinct Observed Missing) using `overview'
+postfile `post' ///
+    str32 Variable ///
+    str100 Label ///
+    str4 Wave ///
+    str12 Type ///
+    str8 Stored ///
+    double(Distinct Observed Missing) ///
+    using `overview'
 foreach name of local names {
     quietly count if !missing(`name')
     local observed = r(N)
     tempvar first
     quietly bysort `name': generate byte `first' = _n == 1 & !missing(`name')
     quietly count if `first'
-    post `post' ("`name'") (`"`: variable label `name''"') ("`wave_`name''") ///
-        ("`type_`name''") ("`: type `name''") (r(N)) (`observed') ///
+    post `post' ///
+        ("`name'") ///
+        (`"`: variable label `name''"') ///
+        ("`wave_`name''") ///
+        ("`type_`name''") ///
+        ("`: type `name''") ///
+        (r(N)) ///
+        (`observed') ///
         (100 * (1 - `observed' / _N))
     drop `first'
 }
@@ -181,9 +200,13 @@ restore
 webdoc stlog
 * Unweighted student counts by base-year and first follow-up student survey status
 preserve
-generate str w1_survey = cond(w1_responded == 1, "Base-year student survey", "No base-year student survey") ///
+generate str w1_survey = cond(w1_responded == 1, ///
+    "Base-year student survey", ///
+    "No base-year student survey") ///
     if !missing(w1_responded)
-generate str w2_survey = cond(w2_responded == 1, "First follow-up student survey", "No first follow-up student survey")
+generate str w2_survey = cond(w2_responded == 1, ///
+    "First follow-up student survey", ///
+    "No first follow-up student survey")
 replace w2_survey = "Response status unknown" if missing(w2_responded)
 * tabulate cuts long values to a few characters, so post the counts to an HTML
 * table with the same rows, columns, and totals
@@ -198,7 +221,9 @@ foreach level of local levels {
 tempfile responses
 postfile `post' str32 Survey double(`columns' Total) using `responses'
 foreach row in `rows' Total {
-    local in_row = cond("`row'" == "Total", `"w1_survey != """', `"w1_survey == "`row'""')
+    local in_row = cond("`row'" == "Total", ///
+        `"w1_survey != """', ///
+        `"w1_survey == "`row'""')
     local counts
     foreach level of local levels {
         quietly count if `in_row' & w2_survey == "`level'"
@@ -243,8 +268,12 @@ foreach name of local names {
 }
 preserve
 tempfile summaries
-postfile `post' str32 Variable double(Observed Mean SD Min p5 p25 Median p75 p95 Max) ///
-    str16 Weight double(Weighted_mean Weighted_SD) using `summaries'
+postfile `post' ///
+    str32 Variable ///
+    double(Observed Mean SD Min p5 p25 Median p75 p95 Max) ///
+    str16 Weight ///
+    double(Weighted_mean Weighted_SD) ///
+    using `summaries'
 foreach name of local continuous {
     local weight = cond("`wave_`name''" == "2", "w2_weight_panel", "w1_weight")
     quietly summarize `name'
@@ -293,15 +322,29 @@ local shown w1_math w2_math w1_math_efficacy w1_ses
 foreach name of local shown {
     quietly count if !missing(`name')
     local n = strtrim(string(r(N), "%9.0fc"))
-    histogram `name', bin(40) frequency name(`name', replace) nodraw ///
-        fcolor("1 115 178") lcolor(white) lwidth(vthin) ///
+    histogram `name', ///
+        bin(40) ///
+        frequency ///
+        name(`name', replace) ///
+        nodraw ///
+        fcolor("1 115 178") ///
+        lcolor(white) ///
+        lwidth(vthin) ///
         title(`"`: variable label `name'' (n = `n')"', size(medium)) ///
-        xtitle("") ytitle("Students (unweighted)") ylabel(, angle(horizontal) format(%9.0fc) labsize(small))
+        xtitle("") ///
+        ytitle("Students (unweighted)") ///
+        ylabel(, angle(horizontal) format(%9.0fc) labsize(small))
 }
-graph combine `shown', cols(2) xsize(9) ysize(6.5) ///
-    title("Unweighted distributions of observed continuous analysis variables", size(medium))
+graph combine `shown', ///
+    cols(2) ///
+    xsize(9) ///
+    ysize(6.5) ///
+    title("Unweighted distributions of observed continuous analysis variables", ///
+        size(medium))
 webdoc stlog close
-webdoc graph, name(Graph) alt("Histograms of the two math scores, math self-efficacy, and SES")
+webdoc graph, ///
+    name(Graph) ///
+    alt("Histograms of the two math scores, math self-efficacy, and SES")
 
 /***
 <h2>Categorical variable frequencies</h2>
@@ -324,9 +367,11 @@ webdoc stlog
 local categorical
 local parent_items
 foreach name of local names {
-    if inlist("`type_`name''", "binary", "categorical", "ordinal") & !`: list name in flags' {
+    if inlist("`type_`name''", "binary", "categorical", "ordinal") ///
+        & !`: list name in flags' {
         local categorical `categorical' `name'
-        if inlist(substr("`nces_`name''", 1, 5), "X1PAR", "X1FAM") | substr("`nces_`name''", 1, 4) == "X1P2" {
+        if inlist(substr("`nces_`name''", 1, 5), "X1PAR", "X1FAM") ///
+            | substr("`nces_`name''", 1, 4) == "X1P2" {
             local parent_items `parent_items' `name'
         }
     }
@@ -334,10 +379,13 @@ foreach name of local names {
 tempfile frequencies
 local first 1
 foreach name of local categorical {
-    local weight = cond(`: list name in parent_items', "w1_weight_parent", "w1_weight")
+    local weight = cond(`: list name in parent_items', ///
+        "w1_weight_parent", ///
+        "w1_weight")
     preserve
     quietly keep if !missing(`name')
-    generate double weighted = cond(`weight' > 0 & !missing(`weight'), `weight', 0)
+    generate double weighted = ///
+        cond(`weight' > 0 & !missing(`weight'), `weight', 0)
     generate double Students = 1
     collapse (sum) Students weighted, by(`name')
     generate str32 Variable = "`name'"
@@ -346,7 +394,9 @@ foreach name of local categorical {
     forvalues i = 1/`=_N' {
         local value = Value[`i']
         if "`derive_`name''" == "applies" {
-            local text = cond(`value' == 1, "Answered", "Logical skip in the source variable")
+            local text = cond(`value' == 1, ///
+                "Answered", ///
+                "Logical skip in the source variable")
         }
         else if "`: value label `name''" != "" {
             local text : label (`name') `value', strict
@@ -418,7 +468,10 @@ ordered by the nonresponse percentage.</p>
 webdoc stlog
 preserve
 tempfile reasons
-postfile `post' str32 Variable str100 Label double(Observed Nonresponse Skip Outside) ///
+postfile `post' ///
+    str32 Variable ///
+    str100 Label ///
+    double(Observed Nonresponse Skip Outside) ///
     using `reasons'
 foreach name of local names {
     local counts
@@ -442,12 +495,26 @@ foreach reason in Nonresponse Skip Outside {
 }
 keep if Nonresponse + Skip + Outside > 0
 graph hbar (asis) share_Nonresponse share_Skip share_Outside, ///
-    over(Variable, sort(share_Nonresponse) descending label(labsize(vsmall))) ///
-    stack bar(1, color("1 115 178")) bar(2, color("222 143 5")) bar(3, color("2 158 115")) ///
-    legend(order(1 "Nonresponse" 2 "Logical skip" 3 "Outside the flag") rows(1) size(small) symxsize(*0.4) colgap(*4) ///
-    title("Reason", size(small))) ///
-    ytitle("Share of sample (%, unweighted)") xsize(8) ysize(7) graphregion(margin(l+12 r+4)) ///
-    title("Missing values by reason among variables with missing data", size(medium))
+    over(Variable, ///
+        sort(share_Nonresponse) ///
+        descending ///
+        label(labsize(vsmall))) ///
+    stack ///
+    bar(1, color("1 115 178")) ///
+    bar(2, color("222 143 5")) ///
+    bar(3, color("2 158 115")) ///
+    legend(order(1 "Nonresponse" 2 "Logical skip" 3 "Outside the flag") ///
+        rows(1) ///
+        size(small) ///
+        symxsize(*0.4) ///
+        colgap(*4) ///
+        title("Reason", size(small))) ///
+    ytitle("Share of sample (%, unweighted)") ///
+    xsize(8) ///
+    ysize(7) ///
+    graphregion(margin(l+12 r+4)) ///
+    title("Missing values by reason among variables with missing data", ///
+        size(medium))
 webdoc stlog close
 webdoc graph, alt("Stacked bars of the percent of students missing each variable, by reason")
 restore
@@ -468,8 +535,15 @@ in <code>hsls_clean</code>.</p>
 ***/
 
 webdoc stlog
-local analysis w1_math w2_math w1_ses w1_math_efficacy w1_female w1_race ///
-    w1_parents_edu w1_family_income
+local analysis ///
+    w1_math ///
+    w2_math ///
+    w1_ses ///
+    w1_math_efficacy ///
+    w1_female ///
+    w1_race ///
+    w1_parents_edu ///
+    w1_family_income
 local missing
 foreach name of local analysis {
     generate byte m_`name' = missing(`name')
@@ -501,10 +575,14 @@ restore
 webdoc stlog
 egen missing_count = rowtotal(`missing')
 quietly count if missing_count == 0
-display as result strtrim(string(r(N), "%9.0fc")) " students (" %3.1f 100 * r(N) / _N ///
+display as result strtrim(string(r(N), "%9.0fc")) ///
+    " students (" ///
+    %3.1f 100 * r(N) / _N ///
     "%, unweighted) have observed values on all `: word count `analysis'' analysis variables."
-display as result "There are `patterns' distinct missingness patterns; the 15 most frequent patterns cover " ///
-    %3.1f 100 * `top' / _N "% of all students."
+display as result ///
+    "There are `patterns' distinct missingness patterns; the 15 most frequent patterns cover " ///
+    %3.1f 100 * `top' / _N ///
+    "% of all students."
 drop missing_count
 webdoc stlog close
 
@@ -534,7 +612,11 @@ foreach flag of local flags {
             local condition = cond("`group'" == "No", "`flag' == 0", ///
                 cond("`group'" == "Yes", "`flag' == 1", "missing(`flag')"))
             quietly summarize m_`name' if `condition'
-            if r(N) post `post' ("`name'") ("`flag'") ("`group'") (100 * r(mean))
+            if r(N) post `post' ///
+                ("`name'") ///
+                ("`flag'") ///
+                ("`group'") ///
+                (100 * r(mean))
         }
     }
 }
@@ -549,7 +631,8 @@ foreach flag of local flags {
         if r(N) {
             local c : word count `columns'
             local c = `c' + 1
-            quietly replace column = "c`c'" if Flag == "`flag'" & Group == "`group'"
+            quietly replace column = "c`c'" ///
+                if Flag == "`flag'" & Group == "`group'"
             local columns `columns' c`c'
             local header_c`c' "`flag' = `group'"
         }
@@ -604,8 +687,12 @@ forvalues s = 0/9 {
     quietly count if step == `s'
     if r(N) {
         local color : word `=`s' + 1' of `viridis'
-        local plots `plots' (rbar low high row if step == `s', horizontal barwidth(1) ///
-            fcolor("`color'") lcolor("`color'") lwidth(none))
+        local plots `plots' (rbar low high row if step == `s', ///
+            horizontal ///
+            barwidth(1) ///
+            fcolor("`color'") ///
+            lcolor("`color'") ///
+            lwidth(none))
         local ++layer
         local legend `legend' `layer' "`=`s' * 10'-`=`s' * 10 + 10'"
     }
@@ -616,14 +703,32 @@ foreach name of local analysis {
     local ticks `ticks' `++i' "`name'"
 }
 twoway `plots' ///
-    (scatter row column if step >= 6, msymbol(none) mlabel(text) mlabposition(0) mlabcolor(black)) ///
-    (scatter row column if step < 6, msymbol(none) mlabel(text) mlabposition(0) mlabcolor(white)), ///
-    yscale(reverse) ylabel(`ticks', angle(0) nogrid labsize(vsmall)) ///
-    xlabel(`ticks', angle(45) labsize(vsmall)) ytitle("Row variable missing", margin(r+16)) xtitle("Column variable also missing") ///
+    (scatter row column if step >= 6, ///
+        msymbol(none) ///
+        mlabel(text) ///
+        mlabposition(0) ///
+        mlabcolor(black)) ///
+    (scatter row column if step < 6, ///
+        msymbol(none) ///
+        mlabel(text) ///
+        mlabposition(0) ///
+        mlabcolor(white)), ///
+    yscale(reverse) ///
+    ylabel(`ticks', angle(0) nogrid labsize(vsmall)) ///
+    xlabel(`ticks', angle(45) labsize(vsmall)) ///
+    ytitle("Row variable missing", margin(r+16)) ///
+    xtitle("Column variable also missing") ///
     graphregion(margin(l+8)) ///
-    legend(order(`legend') cols(1) position(3) title("Conditional missing (%)", size(small)) size(small)) ///
-    xsize(7.5) ysize(6) plotregion(margin(zero)) ///
-    title("Unweighted share missing column variable among students missing row variable", size(small))
+    legend(order(`legend') ///
+        cols(1) ///
+        position(3) ///
+        title("Conditional missing (%)", size(small)) ///
+        size(small)) ///
+    xsize(7.5) ///
+    ysize(6) ///
+    plotregion(margin(zero)) ///
+    title("Unweighted share missing column variable among students missing row variable", ///
+        size(small))
 webdoc stlog close
 webdoc graph, alt("Heat map of the percent of students missing one variable who also miss another")
 restore
@@ -659,14 +764,23 @@ program define compare
     * Means of covariates for students with and without a value of missing_on
     syntax varname, covariates(varlist) saving(string)
     tempname post
-    quietly postfile `post' str32 Variable double(Observed Missing Difference N) using `"`saving'"', replace
+    quietly postfile `post' ///
+        str32 Variable ///
+        double(Observed Missing Difference N) ///
+        using `"`saving'"', ///
+        replace
     foreach name of local covariates {
         quietly summarize `name' if !missing(`varlist')
         local mean = r(mean)
         local variance = r(Var)
         quietly summarize `name' if missing(`varlist')
         local pooled = sqrt((`variance' + r(Var)) / 2)
-        post `post' ("`name'") (`mean') (r(mean)) ((r(mean) - `mean') / `pooled') (r(N))
+        post `post' ///
+            ("`name'") ///
+            (`mean') ///
+            (r(mean)) ///
+            ((r(mean) - `mean') / `pooled') ///
+            (r(N))
     }
     postclose `post'
     preserve
@@ -682,8 +796,12 @@ program define compare
 end
 
 tempfile followup parents
-compare w2_math, covariates(w1_math w1_ses w1_math_efficacy w1_female w1_parents_edu) saving(`followup')
-compare w1_parents_edu, covariates(w1_math w1_math_efficacy w1_female) saving(`parents')
+compare w2_math, ///
+    covariates(w1_math w1_ses w1_math_efficacy w1_female w1_parents_edu) ///
+    saving(`followup')
+compare w1_parents_edu, ///
+    covariates(w1_math w1_math_efficacy w1_female) ///
+    saving(`parents')
 webdoc stlog close
 preserve
 use `followup', clear
@@ -700,14 +818,26 @@ foreach group in 0 1 {
     quietly summarize w1_math if m_w2_math == `group'
     local bandwidth = r(sd) * r(N)^(-1/5)
     local color = cond(`group', "222 143 5", "1 115 178")
-    local plots `plots' (kdensity w1_math if m_w2_math == `group', kernel(gaussian) ///
-        bwidth(`bandwidth') n(200) range(`=r(min) - 3 * `bandwidth'' `=r(max) + 3 * `bandwidth'') ///
-        lcolor("`color'") lwidth(medthick) lpattern(`=cond(`group', "dash", "solid")'))
+    local plots `plots' (kdensity w1_math if m_w2_math == `group', ///
+        kernel(gaussian) ///
+        bwidth(`bandwidth') ///
+        n(200) ///
+        range(`=r(min) - 3 * `bandwidth'' `=r(max) + 3 * `bandwidth'') ///
+        lcolor("`color'") ///
+        lwidth(medthick) ///
+        lpattern(`=cond(`group', "dash", "solid")'))
 }
-twoway `plots', xsize(7) ysize(4) ///
-    legend(order(1 "First follow-up math observed" 2 "First follow-up math missing") rows(1)) ///
-    xtitle("`: variable label w1_math'") ytitle("Density") ylabel(, angle(horizontal) format(%4.2f)) ///
-    title("Unweighted base-year math density by first follow-up math availability", size(medium))
+twoway `plots', ///
+    xsize(7) ///
+    ysize(4) ///
+    legend(order(1 "First follow-up math observed" ///
+            2 "First follow-up math missing") ///
+        rows(1)) ///
+    xtitle("`: variable label w1_math'") ///
+    ytitle("Density") ///
+    ylabel(, angle(horizontal) format(%4.2f)) ///
+    title("Unweighted base-year math density by first follow-up math availability", ///
+        size(medium))
 webdoc stlog close
 webdoc graph, alt("Density curves of the base-year math score for students with and without a follow-up score")
 
@@ -728,7 +858,13 @@ students with both scores observed.</p>
 ***/
 
 webdoc stlog
-local related w1_math w2_math w1_math_efficacy w1_ses w1_parents_edu w1_family_income
+local related ///
+    w1_math ///
+    w2_math ///
+    w1_math_efficacy ///
+    w1_ses ///
+    w1_parents_edu ///
+    w1_family_income
 preserve
 tempfile pairs
 postfile `post' str32 Variable str32 With double(r N) using `pairs'
@@ -774,7 +910,9 @@ local bins 45
 foreach axis in w1_math w2_math {
     quietly summarize `axis'
     local width_`axis' = (r(max) - r(min)) / `bins'
-    generate double bin_`axis' = r(min) + (min(floor((`axis' - r(min)) / `width_`axis''), `bins' - 1) + 0.5) * `width_`axis''
+    generate double bin_`axis' = r(min) ///
+        + (min(floor((`axis' - r(min)) / `width_`axis''), `bins' - 1) + 0.5) ///
+        * `width_`axis''
 }
 contract bin_w1_math bin_w2_math, freq(students)
 generate double low = bin_w2_math - `width_w2_math' / 2
@@ -789,17 +927,29 @@ forvalues s = 0/9 {
     quietly count if step == `s'
     if r(N) {
         local color : word `=`s' + 1' of `viridis'
-        local plots `plots' (rbar low high bin_w1_math if step == `s', barwidth(`width_w1_math') ///
-            fcolor("`color'") lcolor("`color'") lwidth(none))
+        local plots `plots' (rbar low high bin_w1_math if step == `s', ///
+            barwidth(`width_w1_math') ///
+            fcolor("`color'") ///
+            lcolor("`color'") ///
+            lwidth(none))
         local ++layer
         local from = ceil(1 + `s' * `most' / 10)
         local legend `legend' `layer' "`from'+"
     }
 }
-twoway `plots', xsize(6) ysize(5.5) ///
-    xtitle("`xtitle'") ytitle("`ytitle'") ylabel(, angle(horizontal)) ///
-    legend(order(`legend') cols(1) position(3) title("Students", size(small)) size(small)) ///
-    title("Base-year and first follow-up math scores (n = `n', unweighted)", size(medium))
+twoway `plots', ///
+    xsize(6) ///
+    ysize(5.5) ///
+    xtitle("`xtitle'") ///
+    ytitle("`ytitle'") ///
+    ylabel(, angle(horizontal)) ///
+    legend(order(`legend') ///
+        cols(1) ///
+        position(3) ///
+        title("Students", size(small)) ///
+        size(small)) ///
+    title("Base-year and first follow-up math scores (n = `n', unweighted)", ///
+        size(medium))
 restore
 webdoc stlog close
 webdoc graph, alt("Binned scatter plot of the follow-up math score against the base-year math score")
