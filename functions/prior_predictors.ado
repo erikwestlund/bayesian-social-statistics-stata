@@ -12,7 +12,8 @@ program define prior_predictors, rclass
     local predictors
     foreach word of local words {
         if !ustrregexm("`word'", "^[A-Za-z_]") continue
-        if inlist("`word'", "exp", "ln", "log", "sqrt", "abs", "invlogit", "logit") continue
+        if inlist("`word'", ///
+            "exp", "ln", "log", "sqrt", "abs", "invlogit", "logit") continue
         capture confirm variable `word', exact
         if !_rc continue
         local predictors : list predictors | word

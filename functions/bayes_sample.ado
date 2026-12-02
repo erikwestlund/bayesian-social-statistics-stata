@@ -41,10 +41,23 @@
 * seconds.
 program define bayes_sample, rclass
     version 14
-    syntax varlist(min=2 numeric) [if] [in], SAVing(string) [REPLACE ///
-        FLAT PRIORonly ALPHA(numlist min=2 max=2) BETA(numlist) SIGMArate(real 0.1) ///
-        CHAINS(integer 4) BURNin(integer 2500) DRAWS(integer 1000) THINning(integer 10) ///
-        INIT(string) BLOCK(string asis) ADAPTation(string) RAWsaving(string) SHOW]
+    syntax varlist(min=2 numeric) [if] [in], ///
+        SAVing(string) ///
+        [REPLACE ///
+        FLAT ///
+        PRIORonly ///
+        ALPHA(numlist min=2 max=2) ///
+        BETA(numlist) ///
+        SIGMArate(real 0.1) ///
+        CHAINS(integer 4) ///
+        BURNin(integer 2500) ///
+        DRAWS(integer 1000) ///
+        THINning(integer 10) ///
+        INIT(string) ///
+        BLOCK(string asis) ///
+        ADAPTation(string) ///
+        RAWsaving(string) ///
+        SHOW]
 
     if "`flat'" != "" & "`prioronly'" != "" {
         display as error "prioronly needs proper priors: drop flat"
@@ -66,16 +79,20 @@ program define bayes_sample, rclass
         }
     }
     if `: word count `beta'' != 2 * `k' {
-        display as error "beta() needs a mean and an SD for each of the `k' predictors"
+        display as error ///
+            "beta() needs a mean and an SD for each of the `k' predictors"
         exit 198
     }
     if "`flat'" != "" {
         * A log density of -ln(sigma) is a density proportional to 1/sigma. At
         * sigma <= 0 the log is missing, so bayesmh rejects the proposal.
-        local priors prior({`depvar':}, flat) prior({sigma}, logdensity(-ln({sigma})))
+        local priors ///
+            prior({`depvar':}, flat) ///
+            prior({sigma}, logdensity(-ln({sigma})))
     }
     else {
-        local priors prior({`depvar':_cons}, normal(`: word 1 of `alpha'', `=(`: word 2 of `alpha'')^2'))
+        local priors prior({`depvar':_cons}, ///
+            normal(`: word 1 of `alpha'', `=(`: word 2 of `alpha'')^2'))
         forvalues j = 1/`k' {
             local x : word `j' of `predictors'
             local m : word `=2 * `j' - 1' of `beta'
@@ -85,7 +102,8 @@ program define bayes_sample, rclass
         * bayesmh's exponential(b) takes the scale b, 1 over the rate
         local priors `priors' prior({sigma}, exponential(`=1 / `sigmarate''))
     }
-    if "`prioronly'" != "" local model llevaluator(bayes_zero_ll, parameters({sigma}))
+    if "`prioronly'" != "" ///
+        local model llevaluator(bayes_zero_ll, parameters({sigma}))
     else local model likelihood(normal({sigma}^2))
 
     * OLS starting values, when asked for
@@ -103,27 +121,39 @@ program define bayes_sample, rclass
     local total 0
     forvalues c = 1/`chains' {
         if "`init'" == "ols" {
-            local initial {`depvar':_cons} `=`b'[1, `k' + 1]' {sigma} `ols_sigma'
+            local initial {`depvar':_cons} `=`b'[1, `k' + 1]' ///
+                {sigma} `ols_sigma'
             forvalues j = 1/`k' {
-                local initial `initial' {`depvar':`: word `j' of `predictors''} `=`b'[1, `j']'
+                local initial `initial' ///
+                    {`depvar':`: word `j' of `predictors''} `=`b'[1, `j']'
             }
         }
         else {
-            local initial {`depvar':_cons} `=runiform(-2, 2)' {sigma} `=exp(runiform(-2, 2))'
+            local initial {`depvar':_cons} `=runiform(-2, 2)' ///
+                {sigma} `=exp(runiform(-2, 2))'
             forvalues j = 1/`k' {
-                local initial `initial' {`depvar':`: word `j' of `predictors''} `=runiform(-2, 2)'
+                local initial `initial' ///
+                    {`depvar':`: word `j' of `predictors''} `=runiform(-2, 2)'
             }
         }
         if "`rawsaving'" != "" local chainfile `"`rawsaving'_chain`c'.dta"'
         else tempfile chainfile
-        local options burnin(`burnin') mcmcsize(`draws') thinning(`thinning') ///
-            initial(`initial') saving(`"`chainfile'"', replace) dots(0)
+        local options ///
+            burnin(`burnin') ///
+            mcmcsize(`draws') ///
+            thinning(`thinning') ///
+            initial(`initial') ///
+            saving(`"`chainfile'"', replace) ///
+            dots(0)
         if `"`block'"' != "" local options `options' `block'
         else local options `options' block({sigma})
         if "`adaptation'" != "" local options `options' adaptation(`adaptation')
         timer clear 99
         timer on 99
-        quietly bayesmh `depvar' `predictors' if `touse', `model' `priors' `options'
+        quietly bayesmh `depvar' `predictors' if `touse', ///
+            `model' ///
+            `priors' ///
+            `options'
         timer off 99
         if "`show'" != "" & `c' == 1 bayesmh
         quietly timer list 99
@@ -182,7 +212,8 @@ program define bayes_sample, rclass
     }
     label variable sigma "Residual SD"
     label variable lp "Log posterior, up to a constant"
-    local priortext = cond("`flat'" != "", "flat", "alpha(`alpha') beta(`beta') sigmarate(`sigmarate')")
+    local priortext = cond("`flat'" != "", "flat", ///
+        "alpha(`alpha') beta(`beta') sigmarate(`sigmarate')")
     local mu alpha
     forvalues j = 1/`k' {
         local mu `mu' + beta`j' `: word `j' of `predictors''

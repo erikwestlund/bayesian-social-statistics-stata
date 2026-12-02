@@ -1,12 +1,12 @@
-*! read_mobility: the ELS:2002 students with both SES measures
+*! read_els_data: the ELS:2002 students with both SES measures
 *
 * Loads els_clean, keeps students with family SES (w1_ses, 2002) and adult
 * SES (w4_ses, 2012), and adds both standardized: parent_ses_z and
 * adult_ses_z, mean 0, SD 1 with the sample SD (n - 1), as in R's sd().
-* read_mobility() in the R and Python projects does the same.
+* read_els_data() in the R and Python projects does the same.
 *
-*   read_mobility, clear
-program define read_mobility
+*   read_els_data, clear
+program define read_els_data
     version 14
     syntax, clear
     fw_use inputs.final.els_clean, clear

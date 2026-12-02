@@ -33,7 +33,8 @@ program define html_table
             }
             else {
                 local format : format `v'
-                local text = cond(missing(`v'[`i']), "", strtrim(string(`v'[`i'], "`format'")))
+                local text = cond(missing(`v'[`i']), "", ///
+                    strtrim(string(`v'[`i'], "`format'")))
                 local row `"`macval(row)'<td class="num">`text'</td>"'
             }
         }

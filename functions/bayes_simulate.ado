@@ -19,11 +19,17 @@ program define bayes_simulate
     matrix `mean' = (1.7, 0.08)
     matrix `sd' = (10, 0.8)
     matrix `correlation' = (1, 0.43 \ 0.43, 1)
-    quietly drawnorm w1_math_c w1_ses, n(`n') means(`mean') sds(`sd') corr(`correlation') double
+    quietly drawnorm w1_math_c w1_ses, ///
+        n(`n') ///
+        means(`mean') ///
+        sds(`sd') ///
+        corr(`correlation') ///
+        double
     local beta1 : word 1 of `beta'
     local beta2 : word 2 of `beta'
     generate double w1_math = w1_math_c + 50
-    generate double w2_math = `alpha' + `beta1' * w1_math_c + `beta2' * w1_ses + rnormal(0, `sigma')
+    generate double w2_math = `alpha' + `beta1' * w1_math_c ///
+        + `beta2' * w1_ses + rnormal(0, `sigma')
     label variable w1_math "Math score, base year (T-score)"
     label variable w1_math_c "Math score, base year, minus 50"
     label variable w1_ses "SES composite"

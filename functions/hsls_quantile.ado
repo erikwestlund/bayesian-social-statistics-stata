@@ -18,7 +18,8 @@ program define hsls_quantile, rclass
         local h = (`n' - 1) * `p' / 100 + 1
         local low = floor(`h')
         local high = min(`low' + 1, `n')
-        return scalar p`p' = `varlist'[`low'] + (`h' - `low') * (`varlist'[`high'] - `varlist'[`low'])
+        return scalar p`p' = `varlist'[`low'] ///
+            + (`h' - `low') * (`varlist'[`high'] - `varlist'[`low'])
     }
     restore
 end

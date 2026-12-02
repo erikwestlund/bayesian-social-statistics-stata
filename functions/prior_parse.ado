@@ -14,7 +14,8 @@ program define prior_parse, rclass
     version 14
     syntax anything(name=prior) [, Level(real 95)]
     local prior = lower(subinstr(`"`prior'"', " ", "", .))
-    if !ustrregexm(`"`prior'"', "^(normal|exponential|half_normal|half_t)\(([^,()]+)(,([^,()]+))?\)$") {
+    if !ustrregexm(`"`prior'"', ///
+        "^(normal|exponential|half_normal|half_t)\(([^,()]+)(,([^,()]+))?\)$") {
         display as error `"prior_parse: write a prior as normal(mean, sd), exponential(rate), half_normal(sd), or half_t(df, scale), not `prior'"'
         exit 198
     }
@@ -25,7 +26,8 @@ program define prior_parse, rclass
 
     if "`family'" == "normal" {
         if missing(`a', `b') | `b' <= 0 {
-            display as error "prior_parse: normal(mean, sd) needs a mean and a positive sd"
+            display as error ///
+                "prior_parse: normal(mean, sd) needs a mean and a positive sd"
             exit 198
         }
         prior_number `a'
@@ -46,7 +48,8 @@ program define prior_parse, rclass
     else if "`family'" == "half_normal" {
         * A normal folded at 0: positive values only, for SDs
         if missing(`a') | `a' <= 0 | !missing(`b') {
-            display as error "prior_parse: half_normal(sd) needs one positive sd"
+            display as error ///
+                "prior_parse: half_normal(sd) needs one positive sd"
             exit 198
         }
         prior_number `a'
@@ -66,7 +69,8 @@ program define prior_parse, rclass
     else if "`family'" == "half_t" {
         * A Student t folded at 0: brms's default for a residual SD is half_t(3, 2.5)
         if missing(`a', `b') | `a' <= 0 | `b' <= 0 {
-            display as error "prior_parse: half_t(df, scale) needs a positive df and scale"
+            display as error ///
+                "prior_parse: half_t(df, scale) needs a positive df and scale"
             exit 198
         }
         prior_number `a'
@@ -86,7 +90,8 @@ program define prior_parse, rclass
     }
     else {
         if missing(`a') | `a' <= 0 | !missing(`b') {
-            display as error "prior_parse: exponential(rate) needs one positive rate"
+            display as error ///
+                "prior_parse: exponential(rate) needs one positive rate"
             exit 198
         }
         * Stata's exponential functions take the mean (1 / rate), not the rate

@@ -19,8 +19,12 @@ program define fetch_data
     local locations shared/data_locations.csv
 
     preserve
-    quietly import delimited using `"$root/`locations'"', clear varnames(1) ///
-        stringcols(_all) case(preserve) encoding("utf-8")
+    quietly import delimited using `"$root/`locations'"', ///
+        clear ///
+        varnames(1) ///
+        stringcols(_all) ///
+        case(preserve) ///
+        encoding("utf-8")
     if "`dataset'" != "" {
         quietly keep if dataset == "`dataset'"
         if _N == 0 {
@@ -55,13 +59,16 @@ program define fetch_data
                 display as error `"The download of `url`i'' does not match the NCES file. Run again."'
                 exit 610
             }
-            mata: pathsplit(st_local("target"), parent = "", file = ""); st_local("folder", parent)
+            mata: pathsplit(st_local("target"), parent = "", file = ""); ///
+                st_local("folder", parent)
             capture mkdir `"`folder'"'
             copy `"`download'"' `"`target'"', replace
         }
         else {
             mata: st_local("zip", pathbasename(st_local("from`i'")))
-            mata: pathsplit(st_global("root") + "/" + st_local("from`i'"), parent = "", file = ""); st_local("folder", parent)
+            mata: pathsplit(st_global("root") + "/" + st_local("from`i'"), ///
+                parent = "", file = ""); ///
+                st_local("folder", parent)
             display as text `"Extracting `zip'"'
             local here `"`c(pwd)'"'
             quietly cd `"`folder'"'
@@ -71,7 +78,8 @@ program define fetch_data
             if `rc' exit `rc'
             checksum `"`target'"'
             if r(checksum) != `crc`i'' | r(filelen) != `bytes`i'' {
-                display as error `"`path`i'' does not match the file in the zip."'
+                display as error ///
+                    `"`path`i'' does not match the file in the zip."'
                 exit 610
             }
         }

@@ -42,9 +42,17 @@
 * Returns r(seconds), r(J), and r(chain_stats), as bayes_sample does.
 program define bayes_sample_groups, rclass
     version 14
-    syntax varlist(min=2 numeric) [if] [in], GROUP(varname numeric) SAVing(string) [REPLACE ///
-        FORM(string) UPDate(string) TAUrate(real 0.5) CHAINS(integer 4) BURNin(integer 2500) ///
-        DRAWS(integer 1000) THINning(integer 10)]
+    syntax varlist(min=2 numeric) [if] [in], ///
+        GROUP(varname numeric) ///
+        SAVing(string) ///
+        [REPLACE ///
+        FORM(string) ///
+        UPDate(string) ///
+        TAUrate(real 0.5) ///
+        CHAINS(integer 4) ///
+        BURNin(integer 2500) ///
+        DRAWS(integer 1000) ///
+        THINning(integer 10)]
     if "`form'" == "" local form offsets
     if "`update'" == "" local update block
     if !inlist("`form'", "offsets", "means") {
@@ -65,34 +73,45 @@ program define bayes_sample_groups, rclass
     if "`update'" == "gibbs" {
         local model likelihood(normal({sigma2}))
         local groupvar {tau2}
-        local priors prior({sigma2}, logdensity(ln(0.1) - 0.1 * sqrt({sigma2}) - ln(2) - 0.5 * ln({sigma2}))) ///
-            prior({tau2}, logdensity(ln(`taurate') - `taurate' * sqrt({tau2}) - ln(2) - 0.5 * ln({tau2})))
+        local priors ///
+            prior({sigma2}, logdensity(ln(0.1) ///
+                - 0.1 * sqrt({sigma2}) - ln(2) - 0.5 * ln({sigma2}))) ///
+            prior({tau2}, logdensity(ln(`taurate') ///
+                - `taurate' * sqrt({tau2}) - ln(2) - 0.5 * ln({tau2})))
         local blocks block({sigma2}) block({tau2})
     }
     else {
         local model likelihood(normal({sigma}^2))
         local groupvar {tau}^2
-        local priors prior({sigma}, exponential(10)) prior({tau}, exponential(`=1 / `taurate''))
+        local priors ///
+            prior({sigma}, exponential(10)) ///
+            prior({tau}, exponential(`=1 / `taurate''))
         local blocks block({sigma}) block({tau})
     }
     local priors `priors' prior({`depvar':`predictors'}, normal(0, 6.25))
     if "`form'" == "offsets" {
         local constant
-        local priors `priors' prior({`depvar':_cons}, normal(50, 100)) ///
+        local priors `priors' ///
+            prior({`depvar':_cons}, normal(50, 100)) ///
             prior({`depvar':ibn.`group'}, normal(0, `groupvar'))
         local alpha {`depvar':_cons}
     }
     else {
         local constant noconstant
-        local priors `priors' prior({alpha}, normal(50, 100)) ///
+        local priors `priors' ///
+            prior({alpha}, normal(50, 100)) ///
             prior({`depvar':ibn.`group'}, normal({alpha}, `groupvar'))
         local alpha {alpha}
     }
-    if "`update'" == "reffects" local blocks `blocks' block({`depvar':ibn.`group'}, reffects)
+    if "`update'" == "reffects" ///
+        local blocks `blocks' block({`depvar':ibn.`group'}, reffects)
     if "`update'" == "gibbs" {
         local blocks `blocks' block({`depvar':ibn.`group'}, gibbs)
-        if "`form'" == "offsets" local blocks `blocks' block({`depvar':_cons `predictors'})
-        else local blocks `blocks' block({alpha}, gibbs) block({`depvar':`predictors'})
+        if "`form'" == "offsets" ///
+            local blocks `blocks' block({`depvar':_cons `predictors'})
+        else local blocks `blocks' ///
+            block({alpha}, gibbs) ///
+            block({`depvar':`predictors'})
     }
     else if "`form'" == "means" local blocks `blocks' block({alpha})
 
@@ -103,7 +122,8 @@ program define bayes_sample_groups, rclass
     forvalues c = 1/`chains' {
         local sigma0 = exp(runiform(-2, 2))
         local tau0 = exp(runiform(-2, 2))
-        if "`update'" == "gibbs" local initial {sigma2} `=`sigma0'^2' {tau2} `=`tau0'^2'
+        if "`update'" == "gibbs" ///
+            local initial {sigma2} `=`sigma0'^2' {tau2} `=`tau0'^2'
         else local initial {sigma} `sigma0' {tau} `tau0'
         local initial `initial' `alpha' `=runiform(-2, 2)'
         foreach x of local predictors {
@@ -112,9 +132,17 @@ program define bayes_sample_groups, rclass
         tempfile chainfile`c'
         timer clear 99
         timer on 99
-        quietly bayesmh `depvar' `predictors' ibn.`group' if `touse', `constant' `model' `priors' `blocks' ///
-            burnin(`burnin') mcmcsize(`draws') thinning(`thinning') initial(`initial') ///
-            saving(`"`chainfile`c''"', replace) dots(0)
+        quietly bayesmh `depvar' `predictors' ibn.`group' if `touse', ///
+            `constant' ///
+            `model' ///
+            `priors' ///
+            `blocks' ///
+            burnin(`burnin') ///
+            mcmcsize(`draws') ///
+            thinning(`thinning') ///
+            initial(`initial') ///
+            saving(`"`chainfile`c''"', replace) ///
+            dots(0)
         timer off 99
         quietly timer list 99
         matrix `stats'[`c', 1] = e(arate)

@@ -10,7 +10,8 @@ program define prior_interval, rclass
     prior_parse `prior', level(`level')
     local lower = r(lower)
     local upper = r(upper)
-    display as result strtrim(string(`level', "%9.0g")) "%: " %4.2f `lower' " to " %4.2f `upper'
+    display as result strtrim(string(`level', "%9.0g")) "%: " ///
+        %4.2f `lower' " to " %4.2f `upper'
     return scalar lower = `lower'
     return scalar upper = `upper'
 end

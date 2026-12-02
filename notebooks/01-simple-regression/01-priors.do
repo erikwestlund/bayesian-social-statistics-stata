@@ -5,11 +5,14 @@
 * through do/render_notebooks.do. The R and Python projects render the same
 * notebook (notebooks/01-simple-regression/01-priors.qmd and .ipynb).
 
-webdoc init `"$outputs_notebooks/01-simple-regression/01-priors.html"', replace ///
+webdoc init `"$outputs_notebooks/01-simple-regression/01-priors.html"', ///
+    replace ///
     header(title("Priors") author("Erik") date("2026-11-22") width(60em)) ///
     logdir(01-priors_files) ///
     grdir(01-priors_files) ///
-    linesize(100) nokeep gropts(as(svg) hardcode)
+    linesize(100) ///
+    nokeep ///
+    gropts(as(svg) hardcode)
 
 * fw_scaffold sets the graph scheme from settings.yml (stata_scheme)
 
@@ -44,9 +47,13 @@ $$
 ***/
 
 webdoc stlog
-read_mobility, clear
-tabstat w1_ses w4_ses parent_ses_z adult_ses_z, statistics(mean sd) columns(statistics) format(%4.2f)
-display as result "n = " strtrim(string(_N, "%9.0fc")) " students with both SES measures"
+read_els_data, clear
+tabstat w1_ses w4_ses parent_ses_z adult_ses_z, ///
+    statistics(mean sd) ///
+    columns(statistics) ///
+    format(%4.2f)
+display as result "n = " strtrim(string(_N, "%9.0fc")) ///
+    " students with both SES measures"
 webdoc stlog close
 
 /***
@@ -60,7 +67,9 @@ webdoc stlog close
 
 webdoc stlog
 local intercept_priors normal(0, 0.2) normal(0, 0.5) normal(0, 1)
-plot_priors `intercept_priors', xtitle("α, expected adult SES at family SES = 0 (SD)") range(-3 3)
+plot_priors `intercept_priors', ///
+    xtitle("α, expected adult SES at family SES = 0 (SD)") ///
+    range(-3 3)
 foreach prior in "normal(0, 0.2)" "normal(0, 0.5)" "normal(0, 1)" {
     prior_interval `prior'
 }
@@ -72,10 +81,12 @@ webdoc graph, nokeep
 ***/
 
 webdoc stlog
-local slope_priors normal(0, 0.5) normal(0, 1)
-plot_priors `slope_priors', xtitle("β, expected difference in adult SES per SD of family SES") ///
-    range(-3 3) possible(-1 1)
-foreach prior in "normal(0, 0.5)" "normal(0, 1)" {
+local slope_priors normal(0, 0.5) normal(0, 1) normal(0.5, 0.25)
+plot_priors `slope_priors', ///
+    xtitle("β, expected difference in adult SES per SD of family SES") ///
+    range(-3 3) ///
+    possible(-1 1)
+foreach prior in "normal(0, 0.5)" "normal(0, 1)" "normal(0.5, 0.25)" {
     prior_interval `prior'
     prior_share `prior', between(-1 1)
 }
@@ -93,8 +104,10 @@ the correlation.</li>
 
 webdoc stlog
 local sigma_priors exponential(1) half_normal(1) half_t(3, 2.5)
-plot_priors `sigma_priors', xtitle("σ, SD of adult SES around the line (SD)") ///
-    range(0 4) possible(0 1)
+plot_priors `sigma_priors', ///
+    xtitle("σ, SD of adult SES around the line (SD)") ///
+    range(0 4) ///
+    possible(0 1)
 foreach prior in "exponential(1)" "half_normal(1)" "half_t(3, 2.5)" {
     prior_interval `prior'
     prior_share `prior', between(1 .)
@@ -120,14 +133,27 @@ lower bound of 0.</li>
 
 webdoc stlog
 * 200 students' family SES, kept for the simulated data below
-read_mobility, clear
+read_els_data, clear
 quietly sample 200, count
 keep parent_ses_z
 tempfile students
 quietly save `students'
 
-prior_draws Weaker: alpha=normal(0, 1) beta=normal(0, 1) sigma=half_t(3, 2.5) ///
-    || Stronger: alpha=normal(0, 0.2) beta=normal(0, 0.5) sigma=exponential(1), n(4000) clear
+prior_draws ///
+    Weaker: ///
+        alpha=normal(0, 1) ///
+        beta=normal(0, 1) ///
+        sigma=half_t(3, 2.5) ///
+    || Stronger: ///
+        alpha=normal(0, 0.2) ///
+        beta=normal(0, 0.5) ///
+        sigma=exponential(1) ///
+    || Informed: ///
+        alpha=normal(0, 0.2) ///
+        beta=normal(0.5, 0.25) ///
+        sigma=exponential(1), ///
+    n(4000) ///
+    clear
 local mu alpha + beta * parent_ses_z
 webdoc stlog close
 
@@ -141,7 +167,11 @@ prior is the brms default.</li>
 ***/
 
 webdoc stlog
-plot_prior_lines, mu(`mu') xtitle("Family SES (SD)") ytitle("Expected adult SES (SD)")
+plot_prior_lines, ///
+    mu(`mu') ///
+    bandscale("Adult SES Composite") ///
+    xtitle("Family SES (SD)") ///
+    ytitle("Expected adult SES (SD)")
 webdoc stlog close
 webdoc graph, nokeep
 
@@ -151,7 +181,11 @@ webdoc graph, nokeep
 
 webdoc stlog
 prior_simulate using `students', mu(`mu')
-plot_simulated, x(parent_ses_z) xtitle("Family SES (SD)") ytitle("Simulated adult SES (SD)")
+plot_simulated, ///
+    x(parent_ses_z) ///
+    refscale("Adult SES Composite") ///
+    xtitle("Family SES (SD)") ///
+    ytitle("Simulated adult SES (SD)")
 webdoc stlog close
 webdoc graph, nokeep
 

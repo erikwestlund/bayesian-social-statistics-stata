@@ -21,6 +21,7 @@ program define prior_share, rclass
     local share = `within' - `below'
     local lower_text = cond(missing(`lower'), "", "`lower' < ")
     local upper_text = cond(missing(`upper'), "", " < `upper'")
-    display as result `"`name', share `lower_text'x`upper_text': "' %4.2f `share'
+    display as result `"`name', share `lower_text'x`upper_text': "' ///
+        %4.2f `share'
     return scalar share = `share'
 end

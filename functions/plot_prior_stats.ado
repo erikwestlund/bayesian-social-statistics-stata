@@ -12,6 +12,10 @@ program define plot_prior_stats
     local stat `varlist'
     quietly count if set_id == 1
     local draws = r(N)
+    * One panel per set, so the height grows with the number of sets
+    quietly levelsof set_id
+    local n_sets : word count `r(levels)'
+    local height = 1.8 * `n_sets' + 0.4
     preserve
     local observed `reference'
     local axis
@@ -24,14 +28,31 @@ program define plot_prior_stats
     local line
     local caption
     if `reference' != -999 {
-        local line xline(`reference', lpattern(dash) lcolor("213 94 0") lwidth(medthick))
-        local caption caption("Red dashed line: the value in the observed data (`stat' = `observed').", size(small) position(5))
+        local line xline(`reference', ///
+            lpattern(dash) ///
+            lcolor("213 94 0") ///
+            lwidth(medthick))
+        local caption caption("Red dashed line: the value in the observed data (`stat' = `observed').", ///
+            size(small) ///
+            position(5))
     }
-    histogram `stat', frequency bin(`bins') pstyle(p1) `line' `axis' ///
-        by(set_id, cols(1) note("") ///
-            title("Statistics of `=strtrim(string(`draws', "%9.0fc"))' simulated data sets per prior set", size(medium) position(11)) ///
+    histogram `stat', ///
+        frequency ///
+        bin(`bins') ///
+        pstyle(p1) ///
+        `line' ///
+        `axis' ///
+        by(set_id, ///
+            cols(1) ///
+            note("") ///
+            title("Statistics of `=strtrim(string(`draws', "%9.0fc"))' simulated data sets per prior set", ///
+                size(medium) ///
+                position(11)) ///
             `caption') ///
-        xtitle("`stat'") ytitle("Simulated data sets") ylabel(, angle(horizontal)) ///
-        xsize(7) ysize(4)
+        xtitle("`stat'") ///
+        ytitle("Simulated data sets") ///
+        ylabel(, angle(horizontal)) ///
+        xsize(7) ///
+        ysize(`height')
     restore
 end

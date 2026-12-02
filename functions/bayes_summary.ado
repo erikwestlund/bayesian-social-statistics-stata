@@ -85,7 +85,8 @@ real matrix _bayes_by_chain(real colvector values, real colvector chain)
     ids = uniqrows(chain)
     m = rows(ids)
     n = rows(values) / m
-    if (n != floor(n)) _error(3498, "every chain needs the same number of draws")
+    if (n != floor(n)) _error(3498,
+        "every chain needs the same number of draws")
     x = J(n, m, .)
     for (c = 1; c <= m; c++) {
         x[., c] = select(values, chain :== ids[c])
@@ -137,7 +138,8 @@ real scalar _bayes_acov(real matrix centered, real scalar lag)
 {
     real scalar n
     n = rows(centered)
-    return(mean(colsum(centered[|1, 1 \ n - lag, .|] :* centered[|lag + 1, 1 \ n, .|])') / n)
+    return(mean(colsum(centered[|1, 1 \ n - lag, .|]
+        :* centered[|lag + 1, 1 \ n, .|])') / n)
 }
 
 // Effective sample size of draws in columns, one column per chain
@@ -182,7 +184,8 @@ real scalar _bayes_ess(real matrix x)
         t = t + 2
     }
     ess = n * m
-    tau = -1 + (max_t >= 0 ? 2 * sum(rho[|1 \ max_t + 1|]) : 0) + (max_t + 2 <= n ? rho[max_t + 2] : 0)
+    tau = -1 + (max_t >= 0 ? 2 * sum(rho[|1 \ max_t + 1|]) : 0) +
+        (max_t + 2 <= n ? rho[max_t + 2] : 0)
     tau = max((tau, 1 / log10(ess)))
     return(ess / tau)
 }
@@ -214,10 +217,13 @@ real scalar _bayes_ess_tail(real matrix x)
     v = sort(vec(x), 1)
     q05 = _bayes_summary_q7(v, 0.05)
     q95 = _bayes_summary_q7(v, 0.95)
-    return(min((_bayes_ess(_bayes_split(x :<= q05)), _bayes_ess(_bayes_split(x :<= q95)))))
+    return(min((_bayes_ess(_bayes_split(x :<= q05)),
+        _bayes_ess(_bayes_split(x :<= q95)))))
 }
 
-void _bayes_summary_st(string scalar names, string scalar chainvar, string scalar table)
+void _bayes_summary_st(string scalar names,
+    string scalar chainvar,
+    string scalar table)
 {
     string rowvector vars
     real colvector chain, v
@@ -231,9 +237,15 @@ void _bayes_summary_st(string scalar names, string scalar chainvar, string scala
         v = sort(vec(x), 1)
         sd = sqrt(variance(v))
         ess_bulk = _bayes_ess(_bayes_zscale(_bayes_split(x)))
-        result[i, .] = (mean(v), sd / sqrt(_bayes_ess(_bayes_split(x))), sd,
-            _bayes_summary_q7(v, 0.05), _bayes_summary_q7(v, 0.5), _bayes_summary_q7(v, 0.95),
-            ess_bulk, _bayes_ess_tail(x), _bayes_rhat(x))
+        result[i, .] = (mean(v),
+            sd / sqrt(_bayes_ess(_bayes_split(x))),
+            sd,
+            _bayes_summary_q7(v, 0.05),
+            _bayes_summary_q7(v, 0.5),
+            _bayes_summary_q7(v, 0.95),
+            ess_bulk,
+            _bayes_ess_tail(x),
+            _bayes_rhat(x))
     }
     st_matrix(table, result)
 }

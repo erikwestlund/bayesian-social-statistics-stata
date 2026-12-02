@@ -25,7 +25,8 @@ program define prior_draws
         gettoken colon priors : priors, parse(":")
         local name = strtrim(`"`name'"')
         * One parameter=prior per token: close each prior's parenthesis with a space
-        local priors = subinstr(subinstr(`"`priors'"', " ", "", .), ")", ") ", .)
+        local priors = subinstr(subinstr(`"`priors'"', " ", "", .), ///
+            ")", ") ", .)
 
         clear
         quietly set obs `n'
@@ -41,7 +42,9 @@ program define prior_draws
             }
             prior_parse `prior'
             generate double `parameter' = `r(random)'
-            local shown = cond(`"`shown'"' == "", `"`parameter' ~ `r(name)'"', `"`shown', `parameter' ~ `r(name)'"')
+            local shown = cond(`"`shown'"' == "", ///
+                `"`parameter' ~ `r(name)'"', ///
+                `"`shown', `parameter' ~ `r(name)'"')
         }
         display as text `"`name': "' as result `"`shown'"'
         local labels `labels' `id' `"`name'"'

@@ -29,7 +29,9 @@ real scalar _bayes_quantile7(real colvector sorted, real scalar p)
     return(sorted[low] + (h - low) * (sorted[high] - sorted[low]))
 }
 
-void _bayes_interval_st(string scalar name, string scalar touse, real scalar level)
+void _bayes_interval_st(string scalar name,
+    string scalar touse,
+    real scalar level)
 {
     real colvector values
     values = sort(st_data(., name, touse), 1)

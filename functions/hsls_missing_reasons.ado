@@ -30,7 +30,11 @@ program define hsls_missing_reasons
     restore
 
     capture label drop hsls_reason
-    label define hsls_reason 1 "Observed" 2 "Nonresponse" 3 "Logical skip" 4 "Outside the flag"
+    label define hsls_reason ///
+        1 "Observed" ///
+        2 "Nonresponse" ///
+        3 "Logical skip" ///
+        4 "Outside the flag"
     forvalues i = 1/`rows' {
         local source `nces`i''
         local reason `prefix'`name`i''
