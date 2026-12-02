@@ -1,0 +1,7 @@
+name	type	public	sha256	bytes	created_at	updated_at
+outputs/figures/priors-intercept-stata.svg	figure	0	85f70337f16ad4296b6aa113bb03a8b92db8657794f214013bcfbe026cec4ad7	191110	2026-11-29T15:38:17	2026-11-29T18:10:00
+outputs/figures/priors-slope-stata.svg	figure	0	1f3f42cef34cf5b388f3c2582a8f0912b59cb8e1c070535fc422bb05ba1e5d17	196226	2026-11-29T15:38:21	2026-11-29T18:10:00
+outputs/figures/priors-sigma-stata.svg	figure	0	20dcff5e54021abd57306a56f0c90ef12f22041ef2033023154fabcf5b0c848b	196336	2026-11-29T15:38:24	2026-11-29T18:10:00
+outputs/figures/priors-implied-lines-stata.svg	figure	0	5174110ad9827c04a7ee422f7753c086e693bf342c7c1d6b25f6deea13540f05	58824	2026-11-29T15:38:31	2026-11-29T18:10:04
+outputs/figures/priors-simulated-data-stata.svg	figure	0	ecd6eca3cf2d8914cfa236f6838fce171c1026a770e5494dd896d3e21868a358	1044646	2026-11-29T15:38:40	2026-11-29T18:10:11
+outputs/figures/priors-outcome-sd-stata.svg	figure	0	8d6bcda1850ffb714b92354921fc4e3209932c0a4a5dad2edc74964cd2bb4117	19837	2026-11-29T15:38:46	2026-11-29T18:10:18

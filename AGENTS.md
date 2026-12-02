@@ -4,9 +4,15 @@ This is a Framework project (Stata). Framework skills for this project are insta
 
 Run the whole analysis with `do master.do` from the project folder. Do-files use the path globals set in `settings.do`, such as `$inputs_raw`, and never absolute paths.
 
-This project uses public-use data (HSLS:09 and ELS:2002 from NCES). It is a standard Framework project, not a sensitive one. `.gitignore` keeps the NCES files, the cleaned data, and rendered outputs out of git, and says why for each. Never print individual rows; summaries, models, and figures are fine.
+This project uses public-use data (HSLS:09 and ELS:2002 from NCES). It is a standard Framework project, not a sensitive one. `.gitignore` keeps the NCES files, the cleaned data, and rendered outputs out of git, and says why for each.
 
 ## Project Notes
+
+### Code style
+
+Read `.agents/skills/code-style/SKILL.md` before writing or editing Stata
+code: lines fit in 80 characters, and a command that does not fit is broken
+with `///`, one option per line. `do tools/check_style.do` checks it.
 
 ### Series workflow
 

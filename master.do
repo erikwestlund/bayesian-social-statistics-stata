@@ -34,7 +34,8 @@ if _rc fw_project
 else fw_scaffold
 
 capture log close master
-local stamp = subinstr("`c(current_date)'", " ", "", .) + "_" + subinstr("`c(current_time)'", ":", "", .)
+local stamp = subinstr("`c(current_date)'", " ", "", .) + "_" ///
+    + subinstr("`c(current_time)'", ":", "", .)
 log using `"$logs/master_`stamp'.log"', name(master) text replace
 
 * Add one line per do-file, in the order they run, for example:
